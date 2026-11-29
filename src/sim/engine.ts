@@ -9,6 +9,7 @@
 //   3. Economy: demand (OBR multipliers, fading), supply (public investment, labour supply, housebuilding).
 //   4. Feedback: automatic stabilisers, debt interest, borrowing and debt; fiscal rules; events; scorecard.
 import type { ParamValues } from "./params";
+import { emptyJusticePaths, JUSTICE_LEVERS, JUSTICE_ZERO, justiceEvents, JusticeLevers, JusticePaths, justiceReceipts, justiceScores, justiceSpend, justiceStep, newJState } from "./justice";
 
 export const YEARS = ["2026-27", "2027-28", "2028-29", "2029-30", "2030-31", "2031-32", "2032-33", "2033-34", "2034-35", "2035-36"];
 export const RULE_YEAR = "2029-30"; // fiscal rules are assessed in this year
@@ -49,7 +50,7 @@ export type Levers = {
   // Sentencing
   chemCast: number; chemExtend: number;
   projects?: Record<string, number>; // project id → % change in annual spend (-100 cancels)
-};
+} & JusticeLevers; // sentencing and penal labour (src/sim/justice.ts), including `crews`: region code → share of outdoor crews
 export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0, personalAllowancePct: 0, employeeNics: 0, employerNics: 0, vat: 0, corpTax: 0, fuelDutyPct: 0, councilTaxPp: 0,
   dHO: 0, dMoJ: 0, dDfT: 0, dDEFRA: 0, dDESNZ: 0, dDSIT: 0, dFCDO: 0, dDCMS: 0, dDWP: 0, dHMRC: 0,
   nhs: 0, socialCare: 0, nhsProductivity: 0, schools: 0, highNeeds: 0, teacherPay: 0, earlyYears: 0,
@@ -58,9 +59,9 @@ export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0,
   giltShock: 0, demandShock: 0, netMigration: 0, mogCost: 0,
   asyCaseworkers: 0, asyAppeals: 0, returnsCapacity: 0, detentionPlaces: 0, returnDeals: 0, dispersalPlaces: 0, arrivalsShock: 0,
   echr: 0, asylumInadmissible: 0, appealsRoute: 0, settlementExtra: 0, deprivation: 0, descentEntry: 0, nationalityBan: 0, returnsPenalty: 0,
-  chemCast: 0, chemExtend: 0 };
+  chemCast: 0, chemExtend: 0, ...JUSTICE_ZERO };
 
-export type NumKey = Exclude<keyof Levers, "projects">;
+export type NumKey = Exclude<keyof Levers, "projects" | "crews">;
 export type LeverDef = { k: NumKey; group: string; label: string; unit: string; min: number; max: number; step: number; help?: string; opts?: string[] };
 /** How a lever value reads: an option name for option levers, otherwise a signed number and unit. */
 export const leverText = (l: LeverDef, v: number) => l.opts ? l.opts[Math.round(v)] ?? String(v) : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(l.step < 1 ? (l.step < 0.5 ? 2 : 1) : 0)}${l.unit === "£bn" ? "bn" : ` ${l.unit}`}`;
@@ -105,6 +106,7 @@ export const LEVERS: LeverDef[] = [
   { k: "sentencingPct", group: G.justice, label: "Sentencing reform: fewer prisoners", unit: "%", min: -10, max: 20, step: 1, help: "Percentage fall in the prison population, phased in over three years. Negative values mean tougher sentencing." },
   { k: "chemCast", group: G.justice, label: "Chemical suppression for serious sex offenders", unit: "", min: 0, max: 2, step: 1, opts: ["Pilot in 20 prisons (current)", "National voluntary scheme", "Mandatory on release"], help: "Medication (SSRIs and anti-androgens) that suppresses sexual urges, reversible when stopped. Mandatory treatment engages ECHR Articles 3 and 8 while the UK stays in the Convention." },
   { k: "chemExtend", group: G.justice, label: "Extend chemical suppression to other serious violent offenders", unit: "", min: 0, max: 1, step: 1, opts: ["No", "Yes"], help: "Adds cost and legal risk. The default assumes no effect on non-sexual violence because there is no evidence of one; change the parameter to test the claim." },
+  ...JUSTICE_LEVERS,
   { k: "asyCaseworkers", group: G.asylum, label: "Extra asylum caseworkers", unit: "k", min: 0, max: 5, step: 0.25, help: "Each makes about 50 decisions a year after a year of training." },
   { k: "asyAppeals", group: G.asylum, label: "Extra tribunal capacity for asylum appeals", unit: "k/yr", min: 0, max: 60, step: 5 },
   { k: "returnsCapacity", group: G.asylum, label: "Extra enforced returns capacity", unit: "k/yr", min: 0, max: 120, step: 5, help: "Escorts, charter flights and casework. Most enforced removals go through detention, so this is capped by detention places." },
@@ -212,7 +214,7 @@ export type Paths = {
   // Law levers in force (option index) and their effects
   echr: number[]; legalRisk: number[]; diplomatic: number[]; settleDeferred: number[]; deprived: number[]; descentCum: number[]; banBlocked: number[];
   ccTreated: number[]; ccPrevented: number[]; ccMandatory: number[];
-};
+} & JusticePaths;
 export type Result = {
   years: string[];
   dReceipts: Channel[]; dSpend: Channel[]; // £bn, + = more receipts / more spending
@@ -248,7 +250,8 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     const a = (t: number) => (active ? on(t) : 0), s = (t: number) => (active ? since(t) : -1);
     const out: Paths = { waiting: [], delayed: [], teachers: [], police: [], childPov: [], penPov: [], homes: [], homesExtraCum: [], homesPrivateExtra: [], housePricePct: [], ta: [], prisonPop: [], prisonCap: [], labour: [], residents: [],
       asyArrivals: [], asyClaims: [], asyAwaiting: [], asyAppeals: [], asyAppealDisp: [], asyRefused: [], asyLimbo: [], asySupported: [], asyHotels: [], asyReturns: [], asyExtraReturns: [], asyNonAsylum: [], irregular: [], asyDealsUsed: [], asyGrants: [],
-      echr: [], legalRisk: [], diplomatic: [], settleDeferred: [], deprived: [], descentCum: [], banBlocked: [], ccTreated: [], ccPrevented: [], ccMandatory: [] };
+      echr: [], legalRisk: [], diplomatic: [], settleDeferred: [], deprived: [], descentCum: [], banBlocked: [], ccTreated: [], ccPrevented: [], ccMandatory: [], ...emptyJusticePaths() };
+    const jst = newJState();
     // Asylum system state (thousands of people)
     let awaiting = P.asy_awaiting, appeals = P.asy_appeals_pending, refused = P.asy_refused_pool, limbo = 0, pRem = P.sb_removal_base, irregular = P.irregular_pop, nonAsyCum = 0;
     const supShare = (P.asy_support - P.asy_s4_share * P.asy_refused_pool) / Math.max(1, P.asy_awaiting + P.asy_appeals_pending);
@@ -366,11 +369,15 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
       out.prisonPop[t] -= relief;
       out.ccTreated.push(cohorts.slice(-3).reduce((x, y) => x + y, 0)); out.ccPrevented.push(ccPrevCum * 1000); out.ccMandatory.push(cc === 2 ? 1 : 0);
 
+      // ---- Sentencing and penal labour (src/sim/justice.ts) ----
+      const J = justiceStep(X, P, a(t), s(t), out.prisonPop[t], echr, jst, out);
+      out.prisonPop[t] += J.dPop; out.labour[t] += J.dLabour;
+
       // ---- Legal and diplomatic risk (0 to 10; 2 and 1 in today's system) ----
       const risk = 2 + [0, 1, 1.5, 2][echr] + (a(t) * X.asylumInadmissible / 100) * (echr === 3 ? 1 : 3) + [0, 0.3, 2][route] + Math.min(2, (a(t) * X.deprivation) / 500)
         + (cc === 2 ? (echr === 3 ? 0.5 : 2.5) : 0) + (ext ? 1 : 0) + ban * 4 + (a(t) * X.descentEntry > 0 ? 0.5 : 0) + (a(t) * X.detentionPlaces > 10 ? 1 : 0);
       const diplo = 1 + [0, 0.5, 1.5, 3][echr] + ban * 8 + a(t) * X.returnsPenalty + (a(t) * X.deprivation) / 1000 + (a(t) * X.returnDeals > 0 ? 0.5 : 0) + (cc === 2 ? 0.5 : 0);
-      out.echr.push(echr); out.legalRisk.push(Math.min(10, risk)); out.diplomatic.push(Math.min(10, diplo));
+      out.echr.push(echr); out.legalRisk.push(Math.min(10, risk + J.risk)); out.diplomatic.push(Math.min(10, diplo + J.diplo));
     }
     return out;
   };
@@ -394,6 +401,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   // Diminishing returns: each extra officer chases smaller, harder cases. Losses from cuts are taken at the full marginal yield.
   const hmrcNet = L.hmrcStaff - hmrcLostK, hmrcEff = hmrcNet > 0 ? P.hmrc_sat * (1 - Math.exp(-hmrcNet / P.hmrc_sat)) : hmrcNet;
   dReceipts.push(R("compliance", "HMRC compliance yield", (t) => hmrcEff * P.hmrc_yield * ramp(since(t), 3) * priceIdx(t)));
+  dReceipts.push(...justiceReceipts(S, SB, priceIdx));
   dReceipts.push({ id: "settleFees", label: "Visa fees and health surcharge from people not yet settled", v: idx.map((t) => (S.settleDeferred[t] - SB.settleDeferred[t]) * P.settle_fee / 1000 * priceIdx(t)) });
 
   const csCost = (P.cs_cost / 1e6) * B.csHeadcount * (L.civilServicePct / 100);
@@ -435,6 +443,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     R("dispersal", "New dispersal accommodation (one-off)", (t) => (since(t) === 0 ? L.dispersalPlaces * P.disp_setup / 1000 : 0) * priceIdx(t)),
     R("deprivation", "Citizenship deprivation cases", (t) => L.deprivation * P.depriv_cost / 1000 * priceIdx(t)),
     { id: "chemCast", label: "Chemical suppression treatment", v: idx.map((t) => (S.ccTreated[t] - SB.ccTreated[t]) * P.cc_cost / 1000 * priceIdx(t)) },
+    ...justiceSpend(S, SB, priceIdx, P),
     // Capital
     R("capital", "Public investment (general)", (t) => L.capital * priceIdx(t)),
     R("housing", "Affordable housing grant", (t) => L.housebuilding * priceIdx(t)),
@@ -464,6 +473,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     { id: "invest", label: "Public investment", v: idx.map((t) => on(t) * P.inv_potential_5y * (capTotal(t) / B.gdp[t]) * 100 * Math.min(1, (since(t) + 1) / 5)) },
     { id: "labour", label: "Labour supply", v: idx.map((t) => (S.labour[t] * P.output_per_worker / 1e6 * priceIdx(t)) / B.gdp[t] * 100 * 1000) },
     { id: "homes", label: "Private housebuilding", v: idx.map((t) => (S.homesPrivateExtra[t] * P.output_per_home / 1e6 * priceIdx(t)) / B.gdp[t] * 100 * 1000) },
+    { id: "penal", label: "Extra work done by prisoners and on community payback", v: idx.map((t) => ((S.plAdditional[t] - SB.plAdditional[t]) * priceIdx(t)) / B.gdp[t] * 100) },
   ];
   const supply = sum(supplyParts.map((c) => c.v));
   const gdpPct = idx.map((t) => demand[t] + supply[t]);
@@ -567,6 +577,7 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
   if (tHra >= 0) events.push({ t: tHra, tone: "info", area: "Law", text: "The Human Rights Act is repealed. UK courts no longer apply Convention rights directly; claimants take cases to Strasbourg, which takes years but still binds the UK. The Wolfson review for the Conservatives concluded repeal alone would not achieve their aims." });
   if (tDer >= 0) events.push({ t: tDer, tone: "info", area: "Law", text: "An Article 15 derogation needs a public emergency threatening the life of the nation, which courts will scrutinise (A v Home Secretary, 2004). Article 3 cannot be derogated from, so most barriers to removal remain." });
   const tMand = S.ccMandatory.findIndex((x, t) => x > 0.5 && S.echr[t] < 2.5);
+  events.push(...justiceEvents(S, SB, YEARS, S.echr));
   if (tMand >= 0) events.push({ t: tMand, tone: "bad", area: "Justice", text: "Mandatory chemical suppression is challenged under ECHR Articles 3 and 8. Compulsory medical treatment without consent is likely to be found incompatible unless the scheme has strong medical safeguards." });
   const tDep = S.deprived.findIndex((x, t) => x - SB.deprived[t] > 0);
   if (tDep >= 0) events.push({ t: Math.min(YEARS.length - 1, tDep + 2), tone: "info", area: "Law", text: `About ${Math.round((S.deprived[Math.min(YEARS.length - 1, tDep + 2)] - SB.deprived[Math.min(YEARS.length - 1, tDep + 2)]) * 1000)} people deprived of citizenship so far. Each can appeal to SIAC; removal depends on the other state of nationality accepting them, and some states have refused (as Bangladesh did in the Begum case).` });
@@ -612,6 +623,7 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
     { area: "Law", label: "Legal challenge risk (0 to 10)", unit: "", base: SB.legalRisk[T], scen: S.legalRisk[T], higherIsBetter: false },
     { area: "Law", label: "Diplomatic friction (0 to 10)", unit: "", base: SB.diplomatic[T], scen: S.diplomatic[T], higherIsBetter: false },
     { area: "Justice", label: "Sexual reoffences prevented (cumulative)", unit: "", base: SB.ccPrevented[T], scen: S.ccPrevented[T], higherIsBetter: true },
+    ...justiceScores(S, SB, T),
   ];
 
   return { rules, events, scores };
@@ -637,4 +649,7 @@ export const PRESETS: { name: string; note: string; levers: Partial<Levers> }[] 
   { name: "Inadmissibility without removals", note: "The Illegal Migration Act lesson: declare claims inadmissible with no extra removal capacity.", levers: { asylumInadmissible: 100 } },
   { name: "Earned settlement", note: "Ten years to indefinite leave to remain instead of five, for new grants.", levers: { settlementExtra: 5 } },
   { name: "Mandatory chemical suppression", note: "Mandatory treatment for serious sex offenders on release, staying in the ECHR.", levers: { chemCast: 2 } },
+  { name: "Tougher sentences, fraud singled out", note: "Average prison terms up 25% for every offence and a further doubling for fraud and white-collar crime, with £2bn a year of prison building.", levers: { sentAll: 25, sentFraud: 100, prisonCapital: 2 } },
+  { name: "Prisoners build roads", note: "Compulsory work inside prison for serious offenders and supervised outdoor crews for lesser offences, working on roads.", levers: { plLesser: 2, plSerious: 1, crewWork: 0 } },
+  { name: "Community payback instead of short sentences", note: "80% of prison terms under a year replaced by community orders with unpaid work, and 50% more unpaid work hours.", levers: { communityShift: 80, upwHours: 50 } },
 ];

@@ -1038,6 +1038,124 @@
      }
     ]
    }
+  },
+  {
+   "title": "Penal Labour Act",
+   "new": true,
+   "summary": "A template Act for this atlas. Creates sentences of penal labour, lets courts and prison governors require prisoners to work on outdoor crews anywhere in England and Wales, allows them to be restrained while they work (overriding Prison Rules 1999 rule 49), and allows labour for the whole of a sentence, including whole-life terms. It clears the domestic legal hurdle for the penal labour levers; it does not change the UK's treaty obligations.",
+   "enact": {
+    "knock": [
+     {
+      "dim": "legal",
+      "text": "As primary legislation it cannot be struck down. While the Human Rights Act is in force, courts can only declare it incompatible with Article 3 (s.4), and prison governors acting under it are protected by s.6(2). Strasbourg can still find violations, and the UK is bound by Article 46 to comply."
+     },
+     {
+      "dim": "legal",
+      "text": "Work required 'in the ordinary course of detention' is not forced labour under ECHR Article 4(3)(a) (Stummer v Austria, 2011), so compulsory work and supervised crews are lawful. Restraint as punishment, and labour that is 'afflictive', are not: UN Mandela Rules 47 and 97."
+     },
+     {
+      "dim": "diplomatic",
+      "text": "The Council of Europe's anti-torture committee (CPT) and the UN Committee Against Torture would report on it; allies would raise it. Hiring prisoners to private firms would breach ILO Convention 29 unless they consent."
+     },
+     {
+      "dim": "fiscal",
+      "text": "Costs follow from the penal labour levers: officers, transport, security and camps, against the value of the work done."
+     },
+     {
+      "dim": "social",
+      "text": "Divisive: making prisoners work is popular, visible restraint much less so. Reoffending is not expected to fall, and may rise for those in restrained labour (Chen and Shapiro, 2007)."
+     }
+    ],
+    "levers": [
+     {
+      "k": "plStatute",
+      "v": 1
+     }
+    ],
+    "democracy": -4
+   }
+  },
+  {
+   "title": "Sentencing Act 2020",
+   "summary": "The Sentencing Code: consolidates the law courts apply when sentencing in England and Wales, including community orders and unpaid work (Schedule 9: 40 to 300 hours), minimum terms for murder (Schedule 21) and the duty to follow Sentencing Council guidelines (s.59).",
+   "repeal": {
+    "knock": [
+     {
+      "dim": "legal",
+      "text": "Repealing the Code without a replacement would leave courts without the consolidated sentencing law: the pre-2020 Acts it replaced would not revive unless the repeal said so. In practice it would be replaced, not repealed."
+     }
+    ]
+   },
+   "amend": [
+    {
+     "id": "tariffs",
+     "label": "Parliament sets sentence levels and new maxima",
+     "knock": [
+      {
+       "dim": "legal",
+       "text": "Raises statutory maximum penalties and sets sentence starting points in the Act, so courts must follow Parliament rather than the Sentencing Council's guidelines (s.59) for those offences. Sentence changes take effect within a year rather than two, and rises beyond today's maxima become possible."
+      },
+      {
+       "dim": "social",
+       "text": "Sentencing becomes more political. The Sentencing Council was created (Coroners and Justice Act 2009) to make sentences consistent between courts."
+      },
+      {
+       "dim": "fiscal",
+       "text": "Prison places follow the sentence levers; each extra prisoner costs about £52,000 a year."
+      }
+     ],
+     "levers": [
+      {
+       "k": "sentStatute",
+       "v": 1
+      }
+     ]
+    },
+    {
+     "id": "upwcap",
+     "label": "Raise the unpaid work cap above 300 hours",
+     "knock": [
+      {
+       "dim": "legal",
+       "text": "Schedule 9 caps unpaid work at 300 hours. Raising it lets the unpaid work lever go further."
+      }
+     ],
+     "powers": [
+      {
+       "k": "upwHours",
+       "max": 400,
+       "label": "Unpaid work hours can rise up to 400%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Prison Act 1952",
+   "summary": "The framework for prisons in England and Wales. Section 47 lets the Secretary of State make the Prison Rules, including rule 31 (convicted prisoners must do useful work, up to ten hours a day) and rule 49 (restraints only for safe custody, never as punishment).",
+   "amend": [
+    {
+     "id": "labour",
+     "label": "Allow restraint and outdoor labour as punishment",
+     "knock": [
+      {
+       "dim": "legal",
+       "text": "Gives section 47 a power to make rules for restrained outdoor labour, overriding rule 49. Same domestic effect as the Penal Labour Act for restraint, but courts read rule-making powers narrowly, so expect judicial review of the rules themselves."
+      },
+      {
+       "dim": "diplomatic",
+       "text": "As for the Penal Labour Act: UN Mandela Rule 47 prohibits chains and irons."
+      }
+     ],
+     "levers": [
+      {
+       "k": "plStatute",
+       "v": 1
+      }
+     ],
+     "democracy": -2
+    }
+   ]
   }
  ],
  "democracy": {
