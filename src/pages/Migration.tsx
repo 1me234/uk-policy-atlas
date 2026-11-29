@@ -4,8 +4,9 @@ import { fmt, useData } from "../lib";
 import { LEVERS, PRESETS, ZERO } from "../sim/engine";
 import { Card, Loading, Page, Seg, Source, Stat, Table } from "../ui";
 import { scenarioLink } from "./Simulate";
+import { VisaModel, VisaNumbers, VisaWho } from "./Visas";
 
-type Tab = "data" | "law" | "remigration" | "levers";
+type Tab = "net" | "who" | "visamodel" | "data" | "law" | "remigration" | "levers";
 const LAST = (a: any[]) => a[a.length - 1];
 const isYear = (y: string) => /^\d{4}$/.test(y);
 
@@ -16,14 +17,17 @@ function yearly(t: { years: string[]; series: Record<string, (number | null)[]> 
 const latest = (t: { years: string[]; series: Record<string, (number | null)[]> }, label: string, back = 0): any => t.series[label]?.[t.years.length - 1 - back];
 
 export default function Migration() {
-  const d = useData("migration", "migration_context");
-  const [tab, setTab] = useState<Tab>(() => (location.hash.match(/[?&]tab=(\w+)/)?.[1] as Tab) || "data");
-  useEffect(() => { const f = () => setTab((location.hash.match(/[?&]tab=(\w+)/)?.[1] as Tab) || "data"); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
+  const d = useData("migration", "migration_context", "visas");
+  const [tab, setTab] = useState<Tab>(() => (location.hash.match(/[?&]tab=(\w+)/)?.[1] as Tab) || "net");
+  useEffect(() => { const f = () => setTab((location.hash.match(/[?&]tab=(\w+)/)?.[1] as Tab) || "net"); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   if (!d) return <Loading />;
-  const [M, C] = d as any[];
+  const [M, C, V] = d as any[];
   const A = M.asylum, lastYr = LAST(A.years);
-  return <Page title="Borders, asylum and removals" lede={<>Irregular arrivals, the asylum system, detention and returns: what happens, what it costs, the laws that constrain it, and the proposals in public debate, including 'remigration'. Data: {M.source.name}.</>}>
-    <div className="controls"><Seg v={tab} set={setTab} opts={[["data", "The numbers"], ["law", "Policy history and law"], ["remigration", "Remigration debate"], ["levers", "Model it"]]} /></div>
+  return <Page title="Migration, visas, borders and asylum" lede={<>Net migration and every visa route: who comes, from where, at what age, into which jobs and sectors, and where they live. Then cut or expand the routes and see the effects on care, the NHS, universities, farms and hospitality, on jobs, GDP and the public finances, and on each group. Further tabs cover irregular arrivals, the asylum system, detention and returns, the laws that constrain them, and the proposals in public debate. Data: Home Office immigration system statistics ({V.period.toLowerCase()}) and ONS long-term international migration (year to June 2026).</>}>
+    <div className="controls"><Seg v={tab} set={setTab} opts={[["net", "Net migration and visas"], ["who", "Who comes and where"], ["visamodel", "Cut or expand visas"], ["data", "Asylum and borders"], ["law", "Policy history and law"], ["remigration", "Remigration debate"], ["levers", "Model asylum and law"]]} /></div>
+    {tab === "net" && <VisaNumbers V={V} />}
+    {tab === "who" && <VisaWho V={V} />}
+    {tab === "visamodel" && <VisaModel />}
     {tab === "data" && <Data M={M} C={C} lastYr={lastYr} />}
     {tab === "law" && <Law C={C} />}
     {tab === "remigration" && <Remigration C={C} M={M} />}
