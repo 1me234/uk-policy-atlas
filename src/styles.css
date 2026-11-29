@@ -187,3 +187,12 @@ input[type=number], input[type=text] { background: var(--panel); color: var(--in
 .drawer h4 { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .law-enact { background: color-mix(in srgb, var(--c1) 18%, transparent); color: var(--c1); }
 .law-notlaw { background: var(--soft); }
+/* UK map: map beside the area panel */
+.places { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
+.places .map { height: 680px; }
+.places-panel { max-height: 700px; overflow-y: auto; padding-right: 4px; font-size: 13px; }
+.places-panel table { font-size: 12.5px; }
+@media (max-width: 900px) { .places { grid-template-columns: 1fr; } .places .map { height: 460px; } .places-panel { max-height: none; } }
+.places-placing { position: absolute; top: 10px; left: 60px; right: 10px; z-index: 1000; background: var(--panel); box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.places > * { min-width: 0; }
+.main { min-width: 0; }
