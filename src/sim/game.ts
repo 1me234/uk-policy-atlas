@@ -47,6 +47,10 @@ export const currentBudget = (g: Game): Levers => ({ ...inForce(g, g.t), ...(g.d
 export function setDraftLever(id: string, k: NumKey, v: number, mode: "set" | "add" = "set") {
   updateGame(id, (g) => { const L = currentBudget(g); return { ...g, draft: { ...L, [k]: mode === "add" ? (L[k] as number) + v : v }, draftAt: new Date().toISOString() }; });
 }
+/** Set or nudge the money targeted at one spending subsection (subs.ts) in the current year's draft. */
+export function setDraftSub(id: string, sub: string, v: number, mode: "set" | "add" = "set") {
+  updateGame(id, (g) => { const L = currentBudget(g), s = { ...(L.subs ?? {}) }; const x = mode === "add" ? (s[sub] ?? 0) + v : v; if (x) s[sub] = x; else delete s[sub]; return { ...g, draft: { ...L, subs: s }, draftAt: new Date().toISOString() }; });
+}
 export const addLawChange = (id: string, c: LawChange) => updateGame(id, (g) => ({ ...g, laws: [...(g.laws ?? []).filter((x) => !(x.act === c.act && x.t >= c.t)), c] }));
 export const addMogOp = (id: string, o: MogOp) => updateGame(id, (g) => ({ ...g, mog: [...(g.mog ?? []), o] }));
 

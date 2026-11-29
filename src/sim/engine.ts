@@ -9,6 +9,7 @@
 //   3. Economy: demand (OBR multipliers, fading), supply (public investment, labour supply, housebuilding).
 //   4. Feedback: automatic stabilisers, debt interest, borrowing and debt; fiscal rules; events; scorecard.
 import type { ParamValues } from "./params";
+import { AREA, AREAS, eqAt, metricPaths, METRICS, runSubs, SubRun, ZERO_RUN } from "./subs";
 
 export const YEARS = ["2026-27", "2027-28", "2028-29", "2029-30", "2030-31", "2031-32", "2032-33", "2033-34", "2034-35", "2035-36"];
 export const RULE_YEAR = "2029-30"; // fiscal rules are assessed in this year
@@ -49,6 +50,7 @@ export type Levers = {
   // Sentencing
   chemCast: number; chemExtend: number;
   projects?: Record<string, number>; // project id → % change in annual spend (-100 cancels)
+  subs?: Record<string, number>; // spending subsection id → £bn a year targeted at it, real terms (subs.ts)
 };
 export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0, personalAllowancePct: 0, employeeNics: 0, employerNics: 0, vat: 0, corpTax: 0, fuelDutyPct: 0, councilTaxPp: 0,
   dHO: 0, dMoJ: 0, dDfT: 0, dDEFRA: 0, dDESNZ: 0, dDSIT: 0, dFCDO: 0, dDCMS: 0, dDWP: 0, dHMRC: 0,
@@ -60,7 +62,7 @@ export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0,
   echr: 0, asylumInadmissible: 0, appealsRoute: 0, settlementExtra: 0, deprivation: 0, descentEntry: 0, nationalityBan: 0, returnsPenalty: 0,
   chemCast: 0, chemExtend: 0 };
 
-export type NumKey = Exclude<keyof Levers, "projects">;
+export type NumKey = Exclude<keyof Levers, "projects" | "subs">;
 export type LeverDef = { k: NumKey; group: string; label: string; unit: string; min: number; max: number; step: number; help?: string; opts?: string[] };
 /** How a lever value reads: an option name for option levers, otherwise a signed number and unit. */
 export const leverText = (l: LeverDef, v: number) => l.opts ? l.opts[Math.round(v)] ?? String(v) : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(l.step < 1 ? (l.step < 0.5 ? 2 : 1) : 0)}${l.unit === "£bn" ? "bn" : ` ${l.unit}`}`;
@@ -201,7 +203,7 @@ export function buildBaseline(fiscal: any, spending: any, nhs: any, welfare: any
 
 export type Channel = { id: string; label: string; v: number[] };
 export type Event = { t: number; tone: "good" | "bad" | "info"; area: string; text: string };
-export type Score = { area: string; label: string; unit: string; base: number; scen: number; higherIsBetter: boolean | null; d?: number };
+export type Score = { area: string; label: string; unit: string; base: number; scen: number; higherIsBetter: boolean | null; d?: number; detail?: string };
 export type Paths = {
   waiting: number[]; delayed: number[]; teachers: number[]; police: number[]; childPov: number[]; penPov: number[];
   homes: number[]; homesExtraCum: number[]; homesPrivateExtra: number[]; housePricePct: number[]; ta: number[];
@@ -212,6 +214,8 @@ export type Paths = {
   // Law levers in force (option index) and their effects
   echr: number[]; legalRisk: number[]; diplomatic: number[]; settleDeferred: number[]; deprived: number[]; descentCum: number[]; banBlocked: number[];
   ccTreated: number[]; ccPrevented: number[]; ccMandatory: number[];
+  // Outcomes of spending in detail (subs.ts), one path per metric
+  [k: `o_${string}`]: number[];
 };
 export type Result = {
   years: string[];
@@ -246,6 +250,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   // ---------- 1. Services and people ----------
   const paths = (X: Levers, active: boolean): Paths => {
     const a = (t: number) => (active ? on(t) : 0), s = (t: number) => (active ? since(t) : -1);
+    const SR: SubRun = active ? runSubs(X, B.rdel, n, on, since) : ZERO_RUN, E = (k: string, t: number) => eqAt(SR, k, t);
     const out: Paths = { waiting: [], delayed: [], teachers: [], police: [], childPov: [], penPov: [], homes: [], homesExtraCum: [], homesPrivateExtra: [], housePricePct: [], ta: [], prisonPop: [], prisonCap: [], labour: [], residents: [],
       asyArrivals: [], asyClaims: [], asyAwaiting: [], asyAppeals: [], asyAppealDisp: [], asyRefused: [], asyLimbo: [], asySupported: [], asyHotels: [], asyReturns: [], asyExtraReturns: [], asyNonAsylum: [], irregular: [], asyDealsUsed: [], asyGrants: [],
       echr: [], legalRisk: [], diplomatic: [], settleDeferred: [], deprived: [], descentCum: [], banBlocked: [], ccTreated: [], ccPrevented: [], ccMandatory: [] };
@@ -259,19 +264,19 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     const capSpend: number[] = [];
     for (const t of idx) {
       // NHS: referrals grow; completions grow, plus extra money, productivity and beds freed by social care
-      const beds = Math.min(P.dd_base, a(t) * Math.max(0, X.socialCare) * P.sc_capacity_share * P.dd_per_bn * ramp(s(t), 2));
-      ref *= 1 + P.nhs_demand / 100; base *= 1 + P.nhs_supply_base / 100; prod += a(t) * X.nhsProductivity;
-      const done = base * (1 + (P.nhs_elastic * a(t) * (X.nhs / B.nhsEngland) * 100) / 100) * (1 + prod / 100) + (beds * P.elective_per_bed) / 12;
+      const beds = Math.min(P.dd_base, Math.max(0, a(t) * Math.max(0, X.socialCare) * P.sc_capacity_share * P.dd_per_bn * ramp(s(t), 2) + E("eq:beds", t)));
+      ref *= 1 + P.nhs_demand / 100; base *= 1 + P.nhs_supply_base / 100; prod += a(t) * X.nhsProductivity + E("eq:prod", t);
+      const done = base * (1 + (P.nhs_elastic * ((a(t) * X.nhs + E("eq:nhs", t)) / B.nhsEngland) * 100) / 100) * (1 + prod / 100) + ((beds + E("eq:bedsNew", t)) * P.elective_per_bed) / 12;
       w = Math.max(Math.min(w, P.wl_floor * 1e6), w + 12 * (ref - done)); // the list cannot fall below a frictional floor
       out.waiting.push(w); out.delayed.push(P.dd_base - beds);
       // Schools: pay raises retention; extra budget buys some teachers
-      out.teachers.push(P.teacher_fte * (1 + (a(t) * X.teacherPay * P.teacher_retention * ramp(s(t), 3)) / 100) + a(t) * Math.max(-20, X.schools) * P.schools_staff_share * 1000 / P.teacher_cost);
+      out.teachers.push(P.teacher_fte * (1 + (a(t) * X.teacherPay * P.teacher_retention * ramp(s(t), 3)) / 100) + a(t) * Math.max(-20, X.schools) * P.schools_staff_share * 1000 / P.teacher_cost + E("eq:teachersK", t));
       // Police officers from Home Office money
-      out.police.push(P.police_base + (a(t) * (X.dHO / 100) * B.rdel.dHO * P.police_share * 1000) / P.officer_cost);
+      out.police.push(P.police_base + (a(t) * (X.dHO / 100) * B.rdel.dHO * P.police_share * 1000) / P.officer_cost + E("eq:policeK", t));
       // Poverty: cash to low-income families
       const ucBn = a(t) * (X.ucStandardPct / 100) * P.uc_std_base, hbBn = a(t) * (X.healthBenefitsPct / 100) * P.health_ben_base;
-      out.childPov.push(P.child_pov_base - (ucBn + 0.3 * hbBn + 0.3 * a(t) * X.welfare) * P.pov_per_bn);
-      out.penPov.push(P.pen_pov_base - a(t) * (X.statePensionPct / 100) * P.pension_base * P.pen_pov_per_bn);
+      out.childPov.push(P.child_pov_base - (ucBn + 0.3 * hbBn + 0.3 * a(t) * X.welfare) * P.pov_per_bn + E("eq:childPovM", t));
+      out.penPov.push(P.pen_pov_base - a(t) * (X.statePensionPct / 100) * P.pension_base * P.pen_pov_per_bn + E("eq:penPovM", t));
       // Housing: grant-funded homes complete two years after the money; planning reform ramps up over three years
       const grant = (tt: number) => (tt >= 0 ? a(tt) * X.housebuilding + (active ? homesProj[tt] : 0) : 0);
       const grantHomes = (grant(t - 2) * 1000) / P.home_grant_cost; // thousands
@@ -279,16 +284,16 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
       cum += grantHomes + priv;
       out.homes.push(P.homes_base + grantHomes + priv); out.homesExtraCum.push(cum); out.homesPrivateExtra.push(priv);
       out.housePricePct.push(-P.price_elast * (cum / P.dwelling_stock) * 100);
-      ta = ta + P.ta_growth - Math.min(ta, grantHomes * P.ta_share); out.ta.push(Math.max(0, ta));
+      ta = ta + P.ta_growth - Math.min(ta, grantHomes * P.ta_share) - E("eq:taK", t); out.ta.push(Math.max(0, ta));
       // Prisons: demand grows; sentencing reform cuts it; new places open three years after capital spending
       capSpend.push(a(t) * X.prisonCapital + (active ? prisonProj[t] : 0));
       capAdded += t >= 3 ? (capSpend[t - 3] * 1000) / P.cost_per_place / 1000 : 0; // thousands of places
-      out.prisonPop.push((P.prison_pop + P.prison_growth * (t + 1)) * (1 - (a(t) * X.sentencingPct * ramp(s(t), 3)) / 100));
+      out.prisonPop.push((P.prison_pop + P.prison_growth * (t + 1)) * (1 - (a(t) * X.sentencingPct * ramp(s(t), 3)) / 100) + E("eq:prisonK", t));
       out.prisonCap.push(P.prison_cap + P.cap_growth * (t + 1) + capAdded);
       // Labour supply (thousands): childcare, health-benefit changes, migration. Waiting-list effect added after.
       migrants += a(t) * X.netMigration;
       out.residents.push(migrants);
-      out.labour.push(a(t) * X.earlyYears * P.childcare_jobs_per_bn * ramp(s(t), 2) - hbBn * P.hb_work_per_bn + migrants * P.mig_work);
+      out.labour.push(a(t) * X.earlyYears * P.childcare_jobs_per_bn * ramp(s(t), 2) - hbBn * P.hb_work_per_bn + migrants * P.mig_work + E("eq:labourK", t));
 
       // ---- Asylum and borders ----
       const opt = (v: number) => Math.round(a(t) * v); // option index in force, 0 before the policy starts
@@ -370,8 +375,9 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
       const risk = 2 + [0, 1, 1.5, 2][echr] + (a(t) * X.asylumInadmissible / 100) * (echr === 3 ? 1 : 3) + [0, 0.3, 2][route] + Math.min(2, (a(t) * X.deprivation) / 500)
         + (cc === 2 ? (echr === 3 ? 0.5 : 2.5) : 0) + (ext ? 1 : 0) + ban * 4 + (a(t) * X.descentEntry > 0 ? 0.5 : 0) + (a(t) * X.detentionPlaces > 10 ? 1 : 0);
       const diplo = 1 + [0, 0.5, 1.5, 3][echr] + ban * 8 + a(t) * X.returnsPenalty + (a(t) * X.deprivation) / 1000 + (a(t) * X.returnDeals > 0 ? 0.5 : 0) + (cc === 2 ? 0.5 : 0);
-      out.echr.push(echr); out.legalRisk.push(Math.min(10, risk)); out.diplomatic.push(Math.min(10, diplo));
+      out.echr.push(echr); out.legalRisk.push(Math.min(10, risk)); out.diplomatic.push(Math.max(0, Math.min(10, diplo + E("eq:diplo", t))));
     }
+    Object.assign(out, metricPaths(SR, n));
     return out;
   };
   const S = paths(L, true), SB = paths(L, false);
@@ -397,10 +403,15 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   dReceipts.push({ id: "settleFees", label: "Visa fees and health surcharge from people not yet settled", v: idx.map((t) => (S.settleDeferred[t] - SB.settleDeferred[t]) * P.settle_fee / 1000 * priceIdx(t)) });
 
   const csCost = (P.cs_cost / 1e6) * B.csHeadcount * (L.civilServicePct / 100);
+  // Money targeted at spending subsections (subs.ts): one channel per area and kind of spending
+  const subSpend = runSubs(L, B.rdel, n, on, since).spend;
+  const SUB_LABEL = { res: "", cap: " (capital)", wel: " (benefits)" };
+  const subCh: Channel[] = subSpend.map((c) => ({ id: `sub:${c.area}:${c.cls}`, label: `${AREA[c.area].label}: targeted${SUB_LABEL[c.cls]}`, v: c.v.map((x, t) => x * priceIdx(t)) }));
   const dept = (k: string) => R(k, `${DEPT[k].line} (day-to-day)`, (t) => ((L as any)[k] / 100) * B.rdel[k] * priceIdx(t));
   const deptCh = Object.keys(DEPT).map(dept);
   const barnettBase = (t: number) => (Object.entries(BARNETT_ENGLAND) as [NumKey, number][]).reduce((s, [k, f]) => s + f * (k === "teacherPay" ? L.teacherPay * P.teacher_pay_cost : (L[k] as number)), 0)
-    + Object.entries(DEPT).reduce((s, [k, d]) => s + d.barnett * ((L as any)[k] / 100) * B.rdel[k], 0);
+    + Object.entries(DEPT).reduce((s, [k, d]) => s + d.barnett * ((L as any)[k] / 100) * B.rdel[k], 0)
+    + subSpend.reduce((s, c) => s + AREA[c.area].barnett * c.v[t], 0);
   const dSpend: Channel[] = [
     R("nhs", "NHS England", (t) => L.nhs * priceIdx(t)),
     R("socialCare", "Adult social care", (t) => L.socialCare * priceIdx(t)),
@@ -442,9 +453,10 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     R("detCapital", "Detention centres (capital)", (t) => (since(t) === 0 || since(t) === 1 ? L.detentionPlaces * P.det_capital / 2 : 0) * priceIdx(t)),
     { id: "projects", label: "Major projects", v: idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (proj[p.id] && t <= p.end ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0) + (proj[p.id] === -100 && since(t) === 0 ? P.cancel_cost * p.fy : 0), 0)) },
   ];
+  dSpend.push(...subCh);
   const get = (arr: Channel[], id: string) => arr.find((c) => c.id === id)!.v;
-  const CAPITAL = ["capital", "housing", "prisons", "projects", "detCapital"];
-  const WELFARE = ["welfare", "uc", "pension", "healthBen", "inactive", "hb", "settleBen"];
+  const CAPITAL = ["capital", "housing", "prisons", "projects", "detCapital", ...subCh.filter((c) => c.id.endsWith(":cap")).map((c) => c.id)];
+  const WELFARE = ["welfare", "uc", "pension", "healthBen", "inactive", "hb", "settleBen", ...subCh.filter((c) => c.id.endsWith(":wel")).map((c) => c.id)];
   const TAXES_INC = ["income", "pa", "nics", "compliance", "ctax"];
 
   // ---------- 3. Economy ----------
@@ -491,17 +503,19 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   // Councils: reserves absorb the social-care gap; grant, council tax, social care money and lower TA costs relieve it
   const laReservesBase: number[] = [], laReserves: number[] = [], dsgDeficitBase: number[] = [], dsgDeficit: number[] = [], dsgRaw: number[] = [];
   let rb = B.la.usableReserves, r = rb, db = B.la.dsgDeficit, d = db, gap = 0;
+  const SRm = runSubs(L, B.rdel, n, on, since);
   const ctax = get(dReceipts, "ctax"), taCost = get(dSpend, "ta");
   for (const t of idx) {
     gap += (P.la_gap / 100) * B.la.socialCare;
-    rb -= gap; r -= gap - on(t) * (L.councils + L.socialCare * (1 - P.sc_capacity_share)) - ctax[t] + taCost[t];
-    db += P.la_dsg_growth; d += P.la_dsg_growth - on(t) * L.highNeeds;
+    rb -= gap; r -= gap - on(t) * (L.councils + L.socialCare * (1 - P.sc_capacity_share)) - eqAt(SRm, "eq:laRelief", t) - ctax[t] + taCost[t];
+    db += P.la_dsg_growth; d += P.la_dsg_growth - on(t) * L.highNeeds - eqAt(SRm, "eq:dsg", t);
     laReservesBase.push(rb); laReserves.push(r); dsgDeficitBase.push(db); dsgDeficit.push(Math.max(0, d)); dsgRaw.push(d);
   }
   const waitingBase = SB.waiting, waiting = S.waiting;
   const psndPct = idx.map((t) => (psnd[t] / gdp[t]) * 100);
   const csHeadcount = idx.map((t) => B.csHeadcount * (1 + (on(t) * L.civilServicePct) / 100));
   const { rules, events, scores } = assess(B, { psnb, psndPct, cbd, psnflPct, gdpPct, employmentK, unemploymentK, waiting, waitingBase, laReserves, laReservesBase, dsgDeficit, dsgDeficitBase, csHeadcount, S, SB });
+  const subOf = (area: string, t: number) => subSpend.filter((c) => c.area === area).reduce((s, c) => s + c.v[t], 0);
   const cancelled = B.projects.filter((p) => proj[p.id] === -100);
   if (cancelled.length) events.push({ t: L.start, tone: "info", area: "Infrastructure", text: `Cancelled: ${cancelled.map((p) => p.name).join(", ")}. Break costs of £${cancelled.reduce((s, p) => s + P.cancel_cost * p.fy, 0).toFixed(1)}bn in the first year.` });
   if (L.giltShock >= 1) events.push({ t: L.start, tone: "bad", area: "Public finances", text: `Gilt yields jump ${L.giltShock.toFixed(2)}pp. Debt interest rises by £${interest[Math.min(n - 1, L.start + 2)].toFixed(1)}bn within three years.` });
@@ -512,8 +526,8 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     psndPct, cbd, psnflPct, gdp, unemploymentPp, unemploymentK, employmentK,
     waiting, waitingBase, csHeadcount, laReserves, laReservesBase, dsgDeficit, dsgDeficitBase, dsgRaw,
     welfarePct: idx.map((t) => ((B.welfare[t] + WELFARE.reduce((s, id) => s + get(dSpend, id)[t], 0)) / gdp[t]) * 100), welfareBasePct: idx.map((t) => (B.welfare[t] / B.gdp[t]) * 100),
-    schoolsRealPct: idx.map((t) => (on(t) * L.schools / P.schools_core) * 100),
-    defencePct: idx.map((t) => P.defence_base_pct + (on(t) * L.defence * priceIdx(t) / gdp[t]) * 100),
+    schoolsRealPct: idx.map((t) => (on(t) * L.schools + subOf("schools", t)) / P.schools_core * 100),
+    defencePct: idx.map((t) => P.defence_base_pct + ((on(t) * L.defence + subOf("defence", t)) * priceIdx(t) / gdp[t]) * 100),
     S, SB, rules, events, scores,
   };
 }
@@ -612,6 +626,8 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
     { area: "Law", label: "Legal challenge risk (0 to 10)", unit: "", base: SB.legalRisk[T], scen: S.legalRisk[T], higherIsBetter: false },
     { area: "Law", label: "Diplomatic friction (0 to 10)", unit: "", base: SB.diplomatic[T], scen: S.diplomatic[T], higherIsBetter: false },
     { area: "Justice", label: "Sexual reoffences prevented (cumulative)", unit: "", base: SB.ccPrevented[T], scen: S.ccPrevented[T], higherIsBetter: true },
+    // Outcomes of spending in detail (subs.ts), marked so the scorecard can show only the ones that move
+    ...METRICS.map((m) => ({ area: m.group, label: m.label, unit: m.unit, base: SB[`o_${m.id}`]?.[T] ?? m.base, scen: S[`o_${m.id}`]?.[T] ?? m.base, higherIsBetter: m.higher, detail: m.id })),
   ];
 
   return { rules, events, scores };
@@ -636,5 +652,8 @@ export const PRESETS: { name: string; note: string; levers: Partial<Levers> }[] 
   { name: "Leave the ECHR and remove at scale", note: "Close to the Conservative and Reform UK plans: leave the ECHR, declare irregular arrivals' claims inadmissible, end appeals, 100,000 extra removals a year with 24,000 detention places and 20,000 a year through third-country deals.", levers: { echr: 3, asylumInadmissible: 100, appealsRoute: 2, returnsCapacity: 100, detentionPlaces: 24, returnDeals: 20, returnsPenalty: 1 } },
   { name: "Inadmissibility without removals", note: "The Illegal Migration Act lesson: declare claims inadmissible with no extra removal capacity.", levers: { asylumInadmissible: 100 } },
   { name: "Earned settlement", note: "Ten years to indefinite leave to remain instead of five, for new grants.", levers: { settlementExtra: 5 } },
+  { name: "£10bn for the NHS, half on children's speech therapy", note: "The same £10bn as a whole-NHS rise, but £5bn goes to children's community services (speech and language therapy, paediatrics) and £5bn to planned operations. Compare the outcomes with '1p on basic rate for the NHS': children's waits collapse, A&E and GP access do not move.", levers: { subs: { nhs_commChild: 5, nhs_elective: 5 } } },
+  { name: "Fix urgent care", note: "£4bn a year aimed at A&E and ambulances: emergency hospital care, ambulance services, community beds and home care that gets people out of hospital.", levers: { subs: { nhs_emergency: 1.5, nhs_amb: 1, nhs_commAdult: 0.75, la_homecare: 0.75 } } },
+  { name: "Rearm: ships, munitions and people", note: "£10bn a year of targeted defence money: frigates, munitions and missiles, air defence, recruitment and retention, and closing the equipment plan's funding gap.", levers: { subs: { def_ships: 2, def_munitions: 1.5, def_weapons: 1.5, def_army: 1.5, def_retain: 1, def_unalloc: 2.5 } } },
   { name: "Mandatory chemical suppression", note: "Mandatory treatment for serious sex offenders on release, staying in the ECHR.", levers: { chemCast: 2 } },
 ];
