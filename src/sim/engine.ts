@@ -41,6 +41,7 @@ export type Levers = {
   defence: number; otherDept: number; capital: number;
   civilServicePct: number; hmrcStaff: number;
   giltShock: number; demandShock: number; netMigration: number;
+  mogCost: number; // £bn a year: net cost of reorganising departments (set by the machinery-of-government model, not a slider)
   // Asylum and borders
   asyCaseworkers: number; asyAppeals: number; returnsCapacity: number; detentionPlaces: number; returnDeals: number; dispersalPlaces: number; arrivalsShock: number;
   // Immigration and nationality law (option levers hold an index into the lever's opts)
@@ -54,7 +55,7 @@ export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0,
   nhs: 0, socialCare: 0, nhsProductivity: 0, schools: 0, highNeeds: 0, teacherPay: 0, earlyYears: 0,
   welfare: 0, ucStandardPct: 0, statePensionPct: 0, healthBenefitsPct: 0, councils: 0, housebuilding: 0, planningPct: 0,
   prisonCapital: 0, sentencingPct: 0, defence: 0, otherDept: 0, capital: 0, civilServicePct: 0, hmrcStaff: 0,
-  giltShock: 0, demandShock: 0, netMigration: 0,
+  giltShock: 0, demandShock: 0, netMigration: 0, mogCost: 0,
   asyCaseworkers: 0, asyAppeals: 0, returnsCapacity: 0, detentionPlaces: 0, returnDeals: 0, dispersalPlaces: 0, arrivalsShock: 0,
   echr: 0, asylumInadmissible: 0, appealsRoute: 0, settlementExtra: 0, deprivation: 0, descentEntry: 0, nationalityBan: 0, returnsPenalty: 0,
   chemCast: 0, chemExtend: 0 };
@@ -411,6 +412,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     ...deptCh,
     R("defence", "Defence", (t) => L.defence * priceIdx(t)),
     R("other", "Other departments", (t) => L.otherDept * priceIdx(t)),
+    R("mog", "Reorganising departments (one-off costs, running costs and savings)", (t) => L.mogCost * priceIdx(t)),
     R("cs", "Civil service pay bill", (t) => csCost * priceIdx(t) + (since(t) === 0 ? -csCut * (P.cs_cost / 1e6) * P.cs_severance : 0)),
     R("hmrcStaff", "HMRC compliance staff", (t) => L.hmrcStaff * P.hmrc_staff_cost / 1000 * priceIdx(t)),
     R("barnett", "Barnett consequentials (devolved governments)", (t) => P.barnett_on * P.barnett_share * barnettBase(t) * priceIdx(t)),

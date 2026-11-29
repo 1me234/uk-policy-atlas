@@ -6,6 +6,11 @@ import { Baseline, buildBaseline, LAST_FORECAST, leverText, LEVERS, Levers, PRES
 import { defaultParams, PARAMS, ParamValues } from "../sim/params";
 import { boundsAt, runWithLaws, useBook, useLawEffects } from "../law/statute";
 import { DemocracyMeter, ImpactFn, LawChanges } from "../law/LawUI";
+import { fnData, MogOp } from "../sim/mog";
+import { gameTurns } from "../sim/game";
+import { simulateSchedule } from "../sim/campaign";
+import { MogPanel } from "../mog/MogUI";
+import { ImpactBreakdown } from "../law/Impact";
 import { GroupEffects, LawImpact, PopulationTable, usePopulation } from "../law/Impact";
 
 type Scenario = { name: string; levers: Levers; params: Partial<ParamValues>; notes?: string };
@@ -29,7 +34,7 @@ export default function Simulate() {
   const [L, setL] = useState<Levers>({ ...ZERO, ...(init?.levers ?? {}) });
   const [over, setOver] = useState<Partial<ParamValues>>(init?.params ?? {});
   const [yr, setYr] = useState(YEARS.indexOf(RULE_YEAR));
-  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "params">("overview");
+  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "depts" | "params">("overview");
   const [open, setOpen] = useState<Record<string, boolean>>({ Tax: true });
   const [saved, setSaved] = useState<Scenario[]>(readSaved);
   const [copied, setCopied] = useState(false);
@@ -40,7 +45,12 @@ export default function Simulate() {
   const [book] = useBook();
   // Powers granted by laws in your statute book widen the sliders (the widest range any year allows)
   const bnd = useMemo(() => { const fs = YEARS.map((_, t) => boundsAt(book, t, LE?.E, LE?.find)); return (l: (typeof LEVERS)[number]) => fs.reduce((m, f) => { const b = f(l); return { min: Math.min(m.min, b.min), max: Math.max(m.max, b.max) }; }, { min: l.min, max: l.max }); }, [book, LE]);
-  const R = useMemo(() => B && (book.length && LE ? runWithLaws(B, [{ t: L.start, levers: L }], P, book, LE.E, LE.find) : simulate(B, L, P)), [B, L, P, book, LE]);
+  // Reorganisations of government made in the simulator, kept in this browser
+  const [mog, setMogRaw] = useState<MogOp[]>(() => { try { return JSON.parse(localStorage.getItem("atlas-mog") || "[]"); } catch { return []; } });
+  const setMog = (f: (o: MogOp[]) => MogOp[]) => setMogRaw((o) => { const n = f(o); try { localStorage.setItem("atlas-mog", JSON.stringify(n)); } catch {} return n; });
+  const fd = useMemo(() => d ? fnData(d[1], d[4]) : null, [d]);
+  const runOps = (ops: MogOp[]) => { if (!B) return null; const tn = gameTurns([{ t: L.start, levers: L }], { mog: ops }, fd); return book.length && LE ? runWithLaws(B, tn, P, book, LE.E, LE.find) : ops.length ? simulateSchedule(B, tn, P) : simulate(B, L, P); };
+  const R = useMemo(() => runOps(mog), [B, L, P, book, LE, mog, fd]);
   const pop = usePopulation();
   const base = useMemo(() => B && simulate(B, ZERO, P), [B, P]);
   if (!B || !R) return <Loading />;
@@ -87,7 +97,7 @@ export default function Simulate() {
         <Headline R={R} B={B} yr={yr} />
         {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} impact={impactOf} /></Card>}
         <div className="controls" style={{ marginTop: 14 }}>
-          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
+          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
           {(tab === "system") && <label className="muted" style={{ marginLeft: "auto" }}>Year <select value={yr} onChange={(e) => setYr(+e.target.value)}>{YEARS.map((y, i) => <option key={y} value={i}>{y}{i > LAST_FORECAST ? " (extrapolated)" : ""}</option>)}</select></label>}
         </div>
         {tab === "overview" && <Overview R={R} />}
@@ -95,6 +105,8 @@ export default function Simulate() {
         {tab === "charts" && <Charts R={R} B={B} />}
         {tab === "channels" && <Channels R={R} />}
         {tab === "params" && <Params P={P} over={over} setOver={setOver} />}
+        {tab === "depts" && fd && <Card title="Machinery of government" sub={`Changes take effect in ${YEARS[L.start]}, the year your policy starts. Saved in this browser.`}><MogPanel ops={mog} setOps={setMog} t={L.start} fd={fd}
+          impact={(w, wo) => <div className="card" style={{ padding: "8px 10px" }}><ImpactBreakdown B={B} R1={runOps(w)!} R0={runOps(wo)!} t={L.start} compact /></div>} /></Card>}
         {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Who this plan affects" sub={`In ${YEARS[yr]}, against the baseline. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base!} y={yr} pop={pop.uk} /></Card>
           <Card title="Population" sub="Mid-2025 estimates by nation and English region, with age structure."><PopulationTable pop={pop} R={R} y={yr} /></Card>
