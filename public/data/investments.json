@@ -1,0 +1,788 @@
+{
+ "source": {
+  "name": "Curated from the Spending Review 2025 and National Wealth Fund Annual Report 2025-26",
+  "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html",
+  "note": "Headline public investment commitments. Amounts are totals over the stated period; the annual figure is a simple average. Some overlap with Major Projects (marked) and with each other (e.g. Sizewell C appears as SR funding and as NWF debt)."
+ },
+ "investments": [
+  {
+   "id": "nwf-capital",
+   "name": "National Wealth Fund core capital",
+   "body": "National Wealth Fund (HMT)",
+   "sector": "Clean energy & industry",
+   "type": "Loans, equity, guarantees",
+   "amount_bn": 27.8,
+   "from": "2024-25",
+   "to": "2030-31",
+   "years": 7,
+   "annual_bn": 3.971,
+   "region": "UK",
+   "gmpp": null,
+   "note": "Up to \u00a327.8bn of capital to crowd in private investment. \u00a39.5bn of it committed by March 2026.",
+   "source": {
+    "name": "National Wealth Fund Limited, Annual Report and Accounts 2025-26",
+    "url": "https://www.gov.uk/government/publications/national-wealth-fund-limited-annual-report-and-accounts-year-to-31-march-2026"
+   }
+  },
+  {
+   "id": "nwf-sizewell",
+   "name": "Sizewell C construction loan (NWF)",
+   "body": "National Wealth Fund",
+   "sector": "Nuclear",
+   "type": "Loan",
+   "amount_bn": 36.6,
+   "from": "2025-26",
+   "to": "2035-36",
+   "years": 11,
+   "annual_bn": 3.327,
+   "region": "Suffolk",
+   "gmpp": "BEIS_0019_2122-Q1",
+   "note": "Up to \u00a336.6bn term debt for construction, using the Regulated Asset Base model. \u00a34.3bn drawn/lent at March 2026.",
+   "source": {
+    "name": "National Wealth Fund Limited, Annual Report and Accounts 2025-26",
+    "url": "https://www.gov.uk/government/publications/national-wealth-fund-limited-annual-report-and-accounts-year-to-31-march-2026"
+   }
+  },
+  {
+   "id": "nwf-grid",
+   "name": "Grid upgrades (NWF debt and guarantees)",
+   "body": "National Wealth Fund",
+   "sector": "Energy networks",
+   "type": "Loans, guarantees",
+   "amount_bn": 2.0,
+   "from": "2025-26",
+   "to": "2030-31",
+   "years": 6,
+   "annual_bn": 0.333,
+   "region": "Scotland",
+   "gmpp": null,
+   "note": "\u00a32bn committed in 2025-26 to major grid upgrade projects.",
+   "source": {
+    "name": "National Wealth Fund Limited, Annual Report and Accounts 2025-26",
+    "url": "https://www.gov.uk/government/publications/national-wealth-fund-limited-annual-report-and-accounts-year-to-31-march-2026"
+   }
+  },
+  {
+   "id": "nwf-gigabit",
+   "name": "Gigabit broadband roll-out finance (NWF)",
+   "body": "National Wealth Fund",
+   "sector": "Digital",
+   "type": "Loans",
+   "amount_bn": 1.7,
+   "from": "2025-26",
+   "to": "2030-31",
+   "years": 6,
+   "annual_bn": 0.283,
+   "region": "UK",
+   "gmpp": null,
+   "note": "\u00a31.7bn to alternative network providers alongside Project Gigabit.",
+   "source": {
+    "name": "National Wealth Fund Limited, Annual Report and Accounts 2025-26",
+    "url": "https://www.gov.uk/government/publications/national-wealth-fund-limited-annual-report-and-accounts-year-to-31-march-2026"
+   }
+  },
+  {
+   "id": "nwf-aqueduct",
+   "name": "Haweswater Aqueduct Resilience Programme (NWF)",
+   "body": "National Wealth Fund",
+   "sector": "Water",
+   "type": "Loan",
+   "amount_bn": 0.3,
+   "from": "2025-26",
+   "to": "2030-31",
+   "years": 6,
+   "annual_bn": 0.05,
+   "region": "North West",
+   "gmpp": null,
+   "note": "\u00a3300m towards renewing the aqueduct that supplies Cumbria, Lancashire and Greater Manchester.",
+   "source": {
+    "name": "National Wealth Fund Limited, Annual Report and Accounts 2025-26",
+    "url": "https://www.gov.uk/government/publications/national-wealth-fund-limited-annual-report-and-accounts-year-to-31-march-2026"
+   }
+  },
+  {
+   "id": "nwf-fidra",
+   "name": "Fidra Energy battery storage (NWF equity)",
+   "body": "National Wealth Fund",
+   "sector": "Energy storage",
+   "type": "Equity",
+   "amount_bn": 0.2,
+   "from": "2025-26",
+   "to": "2028-29",
+   "years": 4,
+   "annual_bn": 0.05,
+   "region": "Yorkshire and The Humber",
+   "gmpp": null,
+   "note": "Up to \u00a3200m equity for grid-scale battery storage at Thorpe Marsh.",
+   "source": {
+    "name": "National Wealth Fund Limited, Annual Report and Accounts 2025-26",
+    "url": "https://www.gov.uk/government/publications/national-wealth-fund-limited-annual-report-and-accounts-year-to-31-march-2026"
+   }
+  },
+  {
+   "id": "nwf-lithium",
+   "name": "Cornish Lithium (NWF equity)",
+   "body": "National Wealth Fund",
+   "sector": "Critical minerals",
+   "type": "Equity",
+   "amount_bn": 0.055,
+   "from": "2023-24",
+   "to": "2027-28",
+   "years": 5,
+   "annual_bn": 0.011,
+   "region": "South West",
+   "gmpp": null,
+   "note": "\u00a355m total equity for geothermal lithium extraction.",
+   "source": {
+    "name": "National Wealth Fund Limited, Annual Report and Accounts 2025-26",
+    "url": "https://www.gov.uk/government/publications/national-wealth-fund-limited-annual-report-and-accounts-year-to-31-march-2026"
+   }
+  },
+  {
+   "id": "nwf-orkney",
+   "name": "Orkney local energy partnership (NWF)",
+   "body": "National Wealth Fund",
+   "sector": "Local energy",
+   "type": "Loans",
+   "amount_bn": 0.062,
+   "from": "2025-26",
+   "to": "2028-29",
+   "years": 4,
+   "annual_bn": 0.015,
+   "region": "Scotland",
+   "gmpp": null,
+   "note": "\u00a362m to support council-led renewables in Orkney.",
+   "source": {
+    "name": "National Wealth Fund Limited, Annual Report and Accounts 2025-26",
+    "url": "https://www.gov.uk/government/publications/national-wealth-fund-limited-annual-report-and-accounts-year-to-31-march-2026"
+   }
+  },
+  {
+   "id": "gbe",
+   "name": "Great British Energy and GBE-Nuclear",
+   "body": "DESNZ",
+   "sector": "Clean energy",
+   "type": "Grants, equity, financial transactions",
+   "amount_bn": 8.3,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 1.66,
+   "region": "UK",
+   "gmpp": null,
+   "note": "More than \u00a38.3bn over this Parliament in homegrown clean power, including solar on schools, hospitals and community buildings.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "sizewell-sr",
+   "name": "Sizewell C (government share, SR period)",
+   "body": "DESNZ",
+   "sector": "Nuclear",
+   "type": "Capital",
+   "amount_bn": 14.2,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 2.84,
+   "region": "Suffolk",
+   "gmpp": "BEIS_0019_2122-Q1",
+   "note": "\u00a314.2bn over the SR period: the first state-backed nuclear power station since 1988.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "smr",
+   "name": "Small Modular Reactors (Rolls-Royce SMR)",
+   "body": "DESNZ / GBE-N",
+   "sector": "Nuclear",
+   "type": "Capital",
+   "amount_bn": 2.5,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 0.5,
+   "region": "UK",
+   "gmpp": "BEIS_0233_2223-Q4",
+   "note": "Over \u00a32.5bn for one of Europe's first SMR programmes.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "fusion",
+   "name": "Nuclear fusion (incl. STEP)",
+   "body": "DESNZ",
+   "sector": "Fusion",
+   "type": "Capital and R&D",
+   "amount_bn": 2.5,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 0.5,
+   "region": "East Midlands",
+   "gmpp": null,
+   "note": "Over \u00a32.5bn for fusion, including the STEP prototype at West Burton.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "ccus",
+   "name": "Carbon capture, usage and storage",
+   "body": "DESNZ",
+   "sector": "Carbon capture",
+   "type": "Capital and contracts",
+   "amount_bn": 9.4,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 1.88,
+   "region": "North West; North East",
+   "gmpp": null,
+   "note": "\u00a39.4bn over the SR period for the first CCUS clusters (HyNet, East Coast).",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "warm-homes",
+   "name": "Warm Homes Plan",
+   "body": "DESNZ",
+   "sector": "Home energy efficiency",
+   "type": "Grants",
+   "amount_bn": 13.2,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 2.64,
+   "region": "UK",
+   "gmpp": "DESNZ_0471_2425-Q4",
+   "note": "\u00a313.2bn between 2025-26 and 2029-30, including Barnett consequentials.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "transport-decarb",
+   "name": "Transport decarbonisation (EVs and charging)",
+   "body": "DfT",
+   "sector": "Transport",
+   "type": "Capital",
+   "amount_bn": 2.6,
+   "from": "2026-27",
+   "to": "2029-30",
+   "years": 4,
+   "annual_bn": 0.65,
+   "region": "UK",
+   "gmpp": null,
+   "note": "\u00a32.6bn capital, including \u00a31.4bn for EV uptake and \u00a3400m for charging infrastructure.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "ahp",
+   "name": "Social and Affordable Homes Programme 2026-36",
+   "body": "MHCLG",
+   "sector": "Housing",
+   "type": "Capital grant",
+   "amount_bn": 39.0,
+   "from": "2026-27",
+   "to": "2035-36",
+   "years": 10,
+   "annual_bn": 3.9,
+   "region": "England",
+   "gmpp": "DLUHC_0138_2223-Q1",
+   "note": "\u00a339bn over ten years; spending reaches \u00a34bn a year in 2029-30.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "housing-ft",
+   "name": "Housebuilding financial transactions",
+   "body": "MHCLG / Homes England",
+   "sector": "Housing",
+   "type": "Loans, equity",
+   "amount_bn": 4.8,
+   "from": "2026-27",
+   "to": "2029-30",
+   "years": 4,
+   "annual_bn": 1.2,
+   "region": "England",
+   "gmpp": null,
+   "note": "\u00a34.8bn of financial transactions to catalyse private housebuilding.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "tcr",
+   "name": "Transport for City Regions settlements",
+   "body": "DfT",
+   "sector": "Local transport",
+   "type": "Capital grant",
+   "amount_bn": 15.6,
+   "from": "2026-27",
+   "to": "2031-32",
+   "years": 6,
+   "annual_bn": 2.6,
+   "region": "English city regions",
+   "gmpp": null,
+   "note": "\u00a315.6bn in total by 2031-32 for mayoral city regions (trams, buses, local rail).",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "ltg",
+   "name": "Local Transport Grant",
+   "body": "DfT",
+   "sector": "Local transport",
+   "type": "Capital grant",
+   "amount_bn": 2.3,
+   "from": "2026-27",
+   "to": "2029-30",
+   "years": 4,
+   "annual_bn": 0.575,
+   "region": "England (outside city regions)",
+   "gmpp": null,
+   "note": "\u00a32.3bn for bus lanes, cycleways and congestion schemes.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "tfl",
+   "name": "TfL capital renewals settlement",
+   "body": "DfT",
+   "sector": "Local transport",
+   "type": "Capital grant",
+   "amount_bn": 2.2,
+   "from": "2026-27",
+   "to": "2029-30",
+   "years": 4,
+   "annual_bn": 0.55,
+   "region": "London",
+   "gmpp": null,
+   "note": "Largest multi-year settlement for London in over a decade.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "roads",
+   "name": "Motorway and local road maintenance and improvement",
+   "body": "DfT / National Highways",
+   "sector": "Roads",
+   "type": "Capital",
+   "amount_bn": 24.0,
+   "from": "2026-27",
+   "to": "2029-30",
+   "years": 4,
+   "annual_bn": 6.0,
+   "region": "England",
+   "gmpp": null,
+   "note": "\u00a324bn of capital between 2026-27 and 2029-30.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "tru",
+   "name": "Transpennine Route Upgrade",
+   "body": "DfT / Network Rail",
+   "sector": "Rail",
+   "type": "Capital",
+   "amount_bn": 3.5,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 0.7,
+   "region": "North West; Yorkshire and The Humber",
+   "gmpp": "DFT_0037_1920-Q3",
+   "note": "\u00a33.5bn to cut Manchester-Leeds journey times by a quarter.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "ewr",
+   "name": "East West Rail",
+   "body": "DfT",
+   "sector": "Rail",
+   "type": "Capital",
+   "amount_bn": 2.5,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 0.5,
+   "region": "East of England; South East",
+   "gmpp": "DFT_0052_2122-Q1",
+   "note": "\u00a32.5bn to progress Oxford-Cambridge.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "rail-enh",
+   "name": "Rail enhancements (excluding HS2)",
+   "body": "DfT / Network Rail",
+   "sector": "Rail",
+   "type": "Capital",
+   "amount_bn": 10.2,
+   "from": "2026-27",
+   "to": "2029-30",
+   "years": 4,
+   "annual_bn": 2.55,
+   "region": "GB",
+   "gmpp": null,
+   "note": "\u00a310.2bn over Phase 2 for rail enhancements.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "srp",
+   "name": "School Rebuilding Programme",
+   "body": "DfE",
+   "sector": "Schools",
+   "type": "Capital",
+   "amount_bn": 9.6,
+   "from": "2026-27",
+   "to": "2029-30",
+   "years": 4,
+   "annual_bn": 2.4,
+   "region": "England",
+   "gmpp": "DFE_0018_2021-Q3",
+   "note": "About \u00a32.4bn a year for four years to rebuild over 500 schools.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "school-maint",
+   "name": "School condition and maintenance funding",
+   "body": "DfE",
+   "sector": "Schools",
+   "type": "Capital",
+   "amount_bn": 8.6,
+   "from": "2026-27",
+   "to": "2029-30",
+   "years": 4,
+   "annual_bn": 2.15,
+   "region": "England",
+   "gmpp": null,
+   "note": "Rising to about \u00a32.3bn a year by 2029-30 (amount here is an approximate four-year total).",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "prisons",
+   "name": "14,000 new prison places",
+   "body": "MoJ",
+   "sector": "Prisons",
+   "type": "Capital",
+   "amount_bn": 7.0,
+   "from": "2024-25",
+   "to": "2029-30",
+   "years": 6,
+   "annual_bn": 1.167,
+   "region": "England and Wales",
+   "gmpp": "MOJ_0050_2021-Q1",
+   "note": "\u00a37bn between 2024-25 and 2029-30 to build 14,000 places by 2031.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "nhs-tech",
+   "name": "NHS technology and digital transformation",
+   "body": "DHSC",
+   "sector": "Health",
+   "type": "Capital and resource",
+   "amount_bn": 10.0,
+   "from": "2028-29",
+   "to": "2028-29",
+   "years": 1,
+   "annual_bn": 10.0,
+   "region": "England",
+   "gmpp": null,
+   "note": "Up to \u00a310bn in 2028-29, almost 50% up on 2025-26.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "nhs-estate",
+   "name": "NHS estate maintenance and repair",
+   "body": "DHSC",
+   "sector": "Health",
+   "type": "Capital",
+   "amount_bn": 30.0,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 6.0,
+   "region": "England",
+   "gmpp": null,
+   "note": "\u00a330bn over five years, of which over \u00a35bn for the most critical repairs.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "flood",
+   "name": "Flood defences",
+   "body": "Defra / Environment Agency",
+   "sector": "Flood",
+   "type": "Capital",
+   "amount_bn": 4.2,
+   "from": "2026-27",
+   "to": "2028-29",
+   "years": 3,
+   "annual_bn": 1.4,
+   "region": "England",
+   "gmpp": "DEFRA_0236_2324-Q1",
+   "note": "\u00a34.2bn over three years to build and maintain defences.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "farming",
+   "name": "Sustainable farming and nature recovery",
+   "body": "Defra",
+   "sector": "Farming",
+   "type": "Grants",
+   "amount_bn": 8.1,
+   "from": "2026-27",
+   "to": "2028-29",
+   "years": 3,
+   "annual_bn": 2.7,
+   "region": "England",
+   "gmpp": null,
+   "note": "More than \u00a32.7bn a year until 2028-29.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "rd",
+   "name": "Research and development",
+   "body": "DSIT and others",
+   "sector": "R&D",
+   "type": "Resource and capital",
+   "amount_bn": 22.6,
+   "from": "2029-30",
+   "to": "2029-30",
+   "years": 1,
+   "annual_bn": 22.6,
+   "region": "UK",
+   "gmpp": null,
+   "note": "R&D rises to \u00a322.6bn a year by 2029-30 (one year shown).",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "ai",
+   "name": "Artificial intelligence (AI Opportunities Action Plan)",
+   "body": "DSIT",
+   "sector": "Digital",
+   "type": "Capital and resource",
+   "amount_bn": 2.0,
+   "from": "2026-27",
+   "to": "2029-30",
+   "years": 4,
+   "annual_bn": 0.5,
+   "region": "UK",
+   "gmpp": null,
+   "note": "\u00a32bn from 2026-27 to 2029-30.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "adv-man",
+   "name": "Advanced manufacturing sector plan",
+   "body": "DBT",
+   "sector": "Industry",
+   "type": "R&D and capital",
+   "amount_bn": 3.0,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 0.6,
+   "region": "UK",
+   "gmpp": null,
+   "note": "Over \u00a33bn of R&D and capital funding over four years.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "bbb",
+   "name": "British Business Bank financial capacity",
+   "body": "DBT / British Business Bank",
+   "sector": "Business finance",
+   "type": "Loans, equity",
+   "amount_bn": 25.6,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 5.12,
+   "region": "UK",
+   "gmpp": null,
+   "note": "Total financial capacity raised to \u00a325.6bn; investments of around \u00a32.5bn a year.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "warhead",
+   "name": "Sovereign nuclear warhead programme",
+   "body": "MOD",
+   "sector": "Defence",
+   "type": "Capital",
+   "amount_bn": 15.0,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 3.0,
+   "region": "South East",
+   "gmpp": null,
+   "note": "\u00a315bn over this Parliament.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "munitions",
+   "name": "Munitions and energetics factories",
+   "body": "MOD",
+   "sector": "Defence",
+   "type": "Capital",
+   "amount_bn": 6.0,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 1.2,
+   "region": "UK",
+   "gmpp": null,
+   "note": "\u00a36bn this Parliament, including at least six new factories.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "autonomy",
+   "name": "Autonomous systems and drones",
+   "body": "MOD",
+   "sector": "Defence",
+   "type": "Capital",
+   "amount_bn": 2.0,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 0.4,
+   "region": "UK",
+   "gmpp": null,
+   "note": "\u00a32bn of new investment this Parliament.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "dew",
+   "name": "Directed energy weapons",
+   "body": "MOD",
+   "sector": "Defence",
+   "type": "Capital",
+   "amount_bn": 1.0,
+   "from": "2025-26",
+   "to": "2029-30",
+   "years": 5,
+   "annual_bn": 0.2,
+   "region": "UK",
+   "gmpp": null,
+   "note": "Nearly \u00a31bn this Parliament.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "transformation",
+   "name": "Public Service Transformation Fund",
+   "body": "HMT",
+   "sector": "Public services",
+   "type": "Resource and capital",
+   "amount_bn": 3.25,
+   "from": "2025-26",
+   "to": "2028-29",
+   "years": 4,
+   "annual_bn": 0.812,
+   "region": "UK",
+   "gmpp": null,
+   "note": "\u00a33.25bn to fund prevention and modernisation.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  },
+  {
+   "id": "hmrc-compliance",
+   "name": "HMRC compliance and debt staff",
+   "body": "HMRC",
+   "sector": "Tax",
+   "type": "Resource",
+   "amount_bn": 1.7,
+   "from": "2025-26",
+   "to": "2028-29",
+   "years": 4,
+   "annual_bn": 0.425,
+   "region": "UK",
+   "gmpp": null,
+   "note": "\u00a31.7bn over four years for 7,900 staff, expected to raise \u00a37.5bn a year by 2029-30.",
+   "source": {
+    "name": "HM Treasury, Spending Review 2025 (June 2025)",
+    "url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html"
+   }
+  }
+ ]
+}

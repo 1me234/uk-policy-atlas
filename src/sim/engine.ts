@@ -20,7 +20,10 @@ export const YEARS = ["2026-27", "2027-28", "2028-29", "2029-30", "2030-31", "20
 export const RULE_YEAR = "2029-30"; // fiscal rules are assessed in this year
 export const LAST_FORECAST = YEARS.indexOf("2031-32"); // years after this are extrapolated, not OBR forecast
 
-export type Project = { id: string; name: string; dept: string; fy: number; end: number; dca: string; kind: "prison" | "homes" | "other" };
+// A line of spending the player can cut, scale or cancel. src says where it comes from: the Government Major Projects
+// Portfolio, the NISTA infrastructure pipeline, a headline investment commitment, or a contract currently in force.
+// cap: counts as public investment (capital) rather than day-to-day spending. fy: £bn a year.
+export type Project = { id: string; name: string; dept: string; fy: number; end: number; dca: string; kind: "prison" | "homes" | "other"; src: "gmpp" | "pipeline" | "invest" | "contract"; cap: boolean; sector?: string; note?: string };
 export type Baseline = {
   years: string[];
   gdp: number[]; deflator: number[]; receipts: number[]; tme: number[]; psnb: number[]; psnd: number[]; psnfl: number[];
@@ -163,7 +166,7 @@ const TRR_LINES = {
 
 const endIndex = (s: string) => { const m = (s || "").match(/(20\d\d)/); if (!m) return YEARS.length; const y = +m[1]; return Math.max(0, Math.min(YEARS.length, y - 2026)); };
 
-export function buildBaseline(fiscal: any, spending: any, nhs: any, welfare: any, cs: any, councils: any, trr: any, projects?: any): Baseline {
+export function buildBaseline(fiscal: any, spending: any, nhs: any, welfare: any, cs: any, councils: any, trr: any, projects?: any, items?: any): Baseline {
   const b = fiscal.bn, yi = (y: string) => b.years.indexOf(y);
   const n = YEARS.length;
   // Series from the OBR forecast, extended past its last year: GDP and the deflator grow at their final-year rates,
@@ -189,10 +192,14 @@ export function buildBaseline(fiscal: any, spending: any, nhs: any, welfare: any
   trrMap.vat = trr.lines.find((l: any) => l.section === "VAT" && l.label === TRR_LINES.vat)?.m ?? trrMap.vat;
   const rd = spending.tables.rdel_plans.rows as { label: string; values: number[] }[];
   const rdel = Object.fromEntries(Object.entries(DEPT).map(([k, d]) => [k, (rd.find((r) => r.label === d.line)?.values[0] ?? 0) / 1000]));
-  const P: Project[] = (projects?.projects ?? []).filter((p: any) => p.category === "Infrastructure and Construction" && (p.fy_forecast_m ?? 0) >= 50)
+  const kindOf = (name: string): Project["kind"] => /prison|houseblock/i.test(name) ? "prison" : /affordable homes|home building|housing infrastructure/i.test(name) ? "homes" : "other";
+  // Every GMPP project with a forecast spend this year (all four categories, not just infrastructure).
+  const gmpp: Project[] = (projects?.projects ?? []).filter((p: any) => (p.fy_forecast_m ?? 0) > 0)
     .map((p: any) => ({ id: p.id, name: p.name, dept: p.department, fy: p.fy_forecast_m / 1000, end: endIndex(p.end), dca: p.dca_nista || p.dca_sro || "",
-      kind: /prison|houseblock/i.test(p.name) ? "prison" : /affordable homes|home building|housing infrastructure/i.test(p.name) ? "homes" : "other" }))
-    .sort((a: Project, b: Project) => b.fy - a.fy);
+      kind: kindOf(p.name), src: "gmpp" as const, cap: p.category === "Infrastructure and Construction" || p.category === "Military Capability", sector: p.category }));
+  // Pipeline projects, investment commitments and live contracts from spend_items.json (built by pipeline/build_spend_items.py).
+  const extra: Project[] = (items?.items ?? []).map((x: any) => ({ id: x.id, name: x.name, dept: x.dept, fy: x.fy, end: x.end ? endIndex(x.end) : YEARS.length, dca: "", kind: kindOf(x.name), src: x.src, cap: !!x.cap, sector: x.sector, note: x.note }));
+  const P: Project[] = [...gmpp, ...extra].sort((a, b) => b.fy - a.fy);
   const org = (s: string) => cs.organisations.find((o: any) => o.name === s)?.headcount ?? 0;
   return {
     years: YEARS, gdp, deflator,
@@ -269,7 +276,10 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   const R = (id: string, label: string, f: (t: number) => number): Channel => ({ id, label, v: idx.map((t) => on(t) * f(t)) });
   const proj = L.projects ?? {};
   const projSpend = (kind?: Project["kind"]) => idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (proj[p.id] && t <= p.end && (!kind || p.kind === kind) ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0), 0));
-  const prisonProj = projSpend("prison"), homesProj = projSpend("homes"), projAll = projSpend();
+  const prisonProj = projSpend("prison"), homesProj = projSpend("homes");
+  // Construction demand comes from capital items only; day-to-day contracts don't build anything.
+  const projAll = idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (p.cap && proj[p.id] && t <= p.end ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0), 0));
+  const projLine = (cap: boolean) => idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (p.cap !== cap ? 0 : (proj[p.id] && t <= p.end ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0) + (proj[p.id] === -100 && since(t) === 0 ? P.cancel_cost * p.fy : 0)), 0));
 
   // ---------- 1. Services and people ----------
   const paths = (X: Levers, active: boolean): Paths => {
@@ -516,7 +526,8 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     R("prisons", "Prison building", (t) => L.prisonCapital * priceIdx(t)),
     R("deliveryCap", "Capital not spent as planned (underspends)", slip(DELIVERY_CAP, true)),
     R("detCapital", "Detention centres (capital)", (t) => (since(t) === 0 || since(t) === 1 ? L.detentionPlaces * P.det_capital / 2 : 0) * priceIdx(t)),
-    { id: "projects", label: "Major projects", v: idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (proj[p.id] && t <= p.end ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0) + (proj[p.id] === -100 && since(t) === 0 ? P.cancel_cost * p.fy : 0), 0)) },
+    { id: "projects", label: "Projects and investment (capital)", v: projLine(true) },
+    { id: "programmes", label: "Programmes and contracts (day to day)", v: projLine(false) },
   ];
   dSpend.push(...subCh);
   dReceipts.push(...F.receipts); dSpend.push(...F.spend);

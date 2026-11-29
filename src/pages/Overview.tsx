@@ -61,7 +61,7 @@ export default function Overview() {
         <div className="grid g2"><div className="stat"><div className="v">{fmt.n(ch.totals.registered)}</div><div className="l">registered charities</div></div><div className="stat"><div className="v">{fmt.gbp(ch.totals.gov_income)}</div><div className="l">income from government contracts and grants (latest returns)</div></div></div>
         <p className="muted">That is {fmt.pct((ch.totals.gov_income / ch.totals.income) * 100, 0)} of total charity income of {fmt.gbp(ch.totals.income)}. Only {fmt.n(ch.totals.income_bands["£100m+"])} charities have income over £100m.</p>
       </Card>
-      <Card title="Public contracts, last 12 months" sub="Award notices on Contracts Finder" source={ct.source}>
+      <Card title="Public contracts, last 12 months" sub="Contract awards on Contracts Finder and Find a Tender" source={ct.source}>
         <div className="stat"><div className="v">{fmt.n(ct.n_awards)}</div><div className="l">awards published, {fmt.n(ct.large_awards.length)} worth £1m or more</div></div>
         {ct.suppliers.slice(0, 5).map((s: any) => <div key={s[0]} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}><span>{s[0]}</span><b>{fmt.gbp(s[2])}</b></div>)}
       </Card>
