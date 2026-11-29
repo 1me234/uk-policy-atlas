@@ -70,7 +70,7 @@ export default function NHS() {
       <Stat v={fmt.gbp(m.delRows.find((r: any) => r.y === "2025-26")?.nominal, "m")} l="NHS England day-to-day budget, 2025-26 plans" d={`Rising to ${fmt.gbp(m.delRows.at(-1)?.nominal, "m")} by ${m.delRows.at(-1)?.y}`} />
       <Stat v={icb.features.length} l="Integrated care boards (April 2026 boundaries)" />
       <Stat v={m.projects.length} l="Health-related major projects" d={`${m.projects.filter((p: any) => (p.dca_nista || p.dca_sro) === "RED").length} rated red`} />
-      <Stat v={fmt.gbp(m.awards.reduce((a: number, x: any) => a + x.value, 0))} l="NHS contracts ≥£1m awarded in last 12 months" d={`${m.awards.length} awards on Contracts Finder`} />
+      <Stat v={fmt.gbp(m.awards.reduce((a: number, x: any) => a + x.value, 0))} l="NHS contracts ≥£1m awarded in last 12 months" d={`${m.awards.length} awards on Contracts Finder and Find a Tender`} />
     </div>
     <div className="grid g2" style={{ marginTop: 14 }}>
       <Card title="What independent analysts say" sub="Headline findings on NHS performance" source={as.source}>
@@ -89,11 +89,11 @@ export default function NHS() {
       <Card title="Health major projects" source={mp.source}>
         <Table rows={m.projects} initial="wlc" onRow={(p: any) => (location.hash = `#/projects/${encodeURIComponent(p.id)}`)} cols={[{ k: "n", h: "Project", v: (p: any) => p.name }, { k: "r", h: "Rating", v: (p: any) => p.dca_nista || p.dca_sro, f: (p: any) => <Pill v={p.dca_nista || p.dca_sro} /> }, { k: "wlc", h: "Whole-life cost", n: true, v: (p: any) => p.whole_life_cost_m, f: (p: any) => fmt.gbp(p.whole_life_cost_m, "m") }]} />
       </Card>
-      <Card title="Who the NHS buys from" sub="Suppliers by value of NHS awards of £1m+ in the last 12 months (Contracts Finder)" source={ct.source}>
+      <Card title="Who the NHS buys from" sub="Suppliers by value of NHS awards of £1m+ in the last 12 months (Contracts Finder and Find a Tender)" source={ct.source}>
         <div className="scroll" style={{ maxHeight: 420 }}><table><tbody>{m.sup.slice(0, 40).map(([s, v]: any) => <tr key={s}><td>{s}</td><td className="n">{fmt.gbp(v)}</td></tr>)}</tbody></table></div>
       </Card>
     </div>
-    <Card title="Biggest NHS buyers on Contracts Finder" sub="All awards in the last 12 months, any value" style={{ marginTop: 14 }} source={ct.source}>
+    <Card title="Biggest NHS buyers of public contracts" sub="All awards in the last 12 months, any value" style={{ marginTop: 14 }} source={ct.source}>
       <Table rows={m.buyers} initial="v" cols={[{ k: "b", h: "Buyer", v: (b: any) => b[0] }, { k: "n", h: "Awards", n: true, v: (b: any) => b[1] }, { k: "v", h: "Value", n: true, v: (b: any) => b[2], f: (b: any) => fmt.gbp(b[2]) }]} max={100} />
     </Card>
     {dhsc && <p className="muted" style={{ marginTop: 10 }}>DHSC departmental group employs {fmt.n(dhsc.headcount)} civil servants (NHS staff are not civil servants and are not counted here).</p>}

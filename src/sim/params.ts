@@ -3,6 +3,7 @@
 // "assumption" = a modelling choice made here, stated so it can be challenged and changed.
 import { MACRO_PARAMS } from "./macro";
 import { VISA_PARAMS } from "./migration";
+import { FIN_PARAMS } from "./finance";
 import { SC_PARAMS } from "./statecraft";
 import { DELIVERY_PARAMS } from "./delivery";
 
@@ -175,6 +176,7 @@ export const PARAMS: Param[] = [
   { id: "defence_base_pct", group: "Defence", label: "Defence spending, baseline", value: 2.5, unit: "% GDP", kind: "official", source: "UK government commitment: 2.5% of GDP by 2027 (2.6% including intelligence); NATO target of 3.5% core by 2035", url: "https://www.gov.uk/government/publications/the-strategic-defence-review-2025-making-britain-safer-secure-at-home-strong-abroad", step: 0.1 },
   ...MACRO_PARAMS,
   ...VISA_PARAMS,
+  ...FIN_PARAMS,
   ...SC_PARAMS,
   ...DELIVERY_PARAMS,
 ];

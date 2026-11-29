@@ -59,7 +59,7 @@ export function simulateSchedule(B: Baseline, turnsIn: Turn[], P: ParamValues, b
   R.waiting = R.waiting.map((w, t) => Math.max(Math.min(R.waitingBase[t], floor), w));
   R.S.waiting = R.waiting;
   R.dsgDeficit = R.dsgRaw.map((d) => Math.max(0, d));
-  R.gdp = idx.map((t) => B.gdp[t] * (1 + R.gdpPct[t] / 100));
+  R.gdp = idx.map((t) => B.gdp[t] * (1 + R.gdpPct[t] / 100) * (1 + (R.priceLevelPct?.[t] ?? 0) / 100)); // nominal, as in simulate()
   R.psnb = idx.map((t) => B.psnb[t] + R.dPsnb[t]);
   R.psnd = idx.map((t) => B.psnd[t] + R.dPsnd[t]);
   R.psndPct = idx.map((t) => (R.psnd[t] / R.gdp[t]) * 100);
