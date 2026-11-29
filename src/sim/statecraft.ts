@@ -150,7 +150,7 @@ export function scPaths(X: X, P: ParamValues, a: (t: number) => number, s: (t: n
     out.mCpi.push((P.ow_cpi_energy / 100) * ((paid / P.ow_bill) - 1) * 100 + 0.03 * oil * on + (avg * P.wd_pass * P.wd_import_cpi) / 1e4 + P.wd_china_cpi * dc * ramp(st, 2) + 0.006 * f * 100);
     out.mGilt.push(on * (geo.gilt + war.gilt) + (euI === 5 ? 0.15 : 0) + (nato === NATO_OPTS[2] ? 0.2 : 0) + (takenCum / 10) * P.ow_gilt);
     const geoFade = st >= 0 ? Math.max(0, 1 - st / 3) : 0;
-    out.mDemand.push(on * geo.demand * geoFade + war.demand);
+    out.mDemand.push(on * geo.demand * geoFade); // war spending reaches demand through its own spending line
   }
   return out;
 }
@@ -196,7 +196,9 @@ export function scMacro(S: ScPaths, SB: ScPaths, gdp: number[], priceIdx: (t: nu
   const n = gdp.length, idx = [...Array(n).keys()];
   const d = (k: (typeof KEYS)[number], t: number) => S[k][t] - (SB[k]?.[t] ?? 0);
   const pct = (bnReal: number, t: number) => (bnReal * priceIdx(t) / gdp[t]) * 100;
-  const demand = idx.map((t) => d("mDemand", t) + pct(d("fCycleDemand", t), t) + pct(d("mCrowd", t), t) * (P.m_capital ?? 1) * 0.5);
+  // A domestic fund's investment adds demand while it is new, fading like other fiscal impulses
+  const t0 = idx.find((t) => Math.abs(d("mCrowd", t)) > 1e-9) ?? n, fade = (t: number) => (t < t0 ? 0 : Math.max(0, 1 - (t - t0) / Math.max(1, P.fade ?? 4)));
+  const demand = idx.map((t) => d("mDemand", t) + pct(d("fCycleDemand", t), t) + pct(d("mCrowd", t), t) * (P.m_capital ?? 1) * 0.5 * fade(t));
   let crowd = 0;
   const own = idx.map((t) => { crowd += d("mCrowd", t); return -P.ow_fdi * d("mTaken", t) / 10 + (P.inv_potential_5y ?? 0.4) * pct(crowd / Math.max(1, t + 1), t) * Math.min(1, (t + 1) / 5); });
   const supply: Ch[] = [

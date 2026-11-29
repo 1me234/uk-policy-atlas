@@ -511,6 +511,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   const demandRaw = idx.map((t) => on(t) * (impulse(t) + L.demandShock * fade(t) - (L.nationalityBan / 10) * P.ban_trade) + visaExports[t] + scm.demand[t]);
   // Supply: public investment builds potential output; extra workers add output; private housebuilding adds residential investment
   const capTotal = (t: number) => CAPITAL.reduce((s, id) => s + get(dSpend, id)[t], 0);
+  const capNew = (t: number) => CAPITAL.reduce((s, id) => s + (SC_NO_IMPULSE.has(id) ? 0 : get(dSpend, id)[t]), 0); // nationalised firms' investment was already happening
   // Firms and workers (macro.ts): jobs lost or gained through employer NICs, labour supply from taxes on earnings,
   // and business investment (and FDI) from corporation tax. Real £bn of each tax change drives the response.
   const firms = P.firms_on ?? 0;
@@ -527,7 +528,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   const bizInvPct = idx.map((t) => -firms * L.corpTax * (P.ct_inv + fdiInv) * ctConv(t));
   const fdiGdpPct = idx.map((t) => -firms * L.corpTax * fdiGdp * ctConv(t));
   const supplyParts: Channel[] = [
-    { id: "invest", label: "Public investment", v: idx.map((t) => on(t) * P.inv_potential_5y * (capTotal(t) / B.gdp[t]) * 100 * Math.min(1, (since(t) + 1) / 5)) },
+    { id: "invest", label: "Public investment", v: idx.map((t) => on(t) * P.inv_potential_5y * (capNew(t) / B.gdp[t]) * 100 * Math.min(1, (since(t) + 1) / 5)) },
     { id: "labour", label: "Labour supply", v: idx.map((t) => (S.labour[t] * P.output_per_worker / 1e6 * priceIdx(t)) / B.gdp[t] * 100 * 1000) },
     { id: "homes", label: "Private housebuilding", v: idx.map((t) => (S.homesPrivateExtra[t] * P.output_per_home / 1e6 * priceIdx(t)) / B.gdp[t] * 100 * 1000) },
     { id: "business", label: "Business investment and FDI (corporation tax)", v: idx.map((t) => -firms * L.corpTax * (P.ct_gdp + fdiGdp) * ctConv(t)) },
@@ -748,5 +749,13 @@ export const PRESETS: { name: string; note: string; levers: Partial<Levers> }[] 
   { name: "£10bn for the NHS, half on children's speech therapy", note: "The same £10bn as a whole-NHS rise, but £5bn goes to children's community services (speech and language therapy, paediatrics) and £5bn to planned operations. Compare the outcomes with '1p on basic rate for the NHS': children's waits collapse, A&E and GP access do not move.", levers: { subs: { nhs_commChild: 5, nhs_elective: 5 } } },
   { name: "Fix urgent care", note: "£4bn a year aimed at A&E and ambulances: emergency hospital care, ambulance services, community beds and home care that gets people out of hospital.", levers: { subs: { nhs_emergency: 1.5, nhs_amb: 1, nhs_commAdult: 0.75, la_homecare: 0.75 } } },
   { name: "Rearm: ships, munitions and people", note: "£10bn a year of targeted defence money: frigates, munitions and missiles, air defence, recruitment and retention, and closing the equipment plan's funding gap.", levers: { subs: { def_ships: 2, def_munitions: 1.5, def_weapons: 1.5, def_army: 1.5, def_retain: 1, def_unalloc: 2.5 } } },
+  { name: "Nationalise water at market value", note: "All nine English water and sewerage companies, paying shareholders market value and taking on about £65bn of debt. Their £20bn a year of investment now counts as public borrowing; cheaper finance trims bills.", levers: { own: { water: 100 } } },
+  { name: "Seize Thames Water and clean the rivers", note: "Thames Water taken over with its debts, plus £5bn a year of taxpayer-funded sewer investment.", levers: { own: { thames: 0 }, waterInvest: 5, waterPays: 1 } },
+  { name: "Freeze energy bills through a gas crisis", note: "Wholesale gas doubles and the state holds bills at today's level, as in 2022.", levers: { geoShock: 1, energyFreeze: 1 } },
+  { name: "British sovereign wealth fund", note: "£20bn a year borrowed into a fund investing in UK strategic industries.", levers: { swf: 20, swfMandate: 1 } },
+  { name: "Rejoin the single market", note: "A Norway-style EEA deal: free movement, payments to the EU, and most of the Brexit trade loss recovered over several years.", levers: { eu: 3 } },
+  { name: "Trade war with China", note: "A 60% tariff on Chinese goods and half of trade with China cut.", levers: { tariffChina: 60, chinaDecouple: 50 } },
+  { name: "War economy", note: "Full mobilisation, selective conscription, £10bn more military aid to Ukraine and 20,000 troops deployed, during a Russia-NATO war in the Baltic.", levers: { warFooting: 2, conscription: 2, ukraineAid: 10, deployTroops: 20, geoShock: 2 } },
+  { name: "Run the bubble and seizure cycle", note: "Prince's cycle in every new sector, taking failed firms by statute.", levers: { cycle: 2, cycleRoute: 1 } },
   { name: "Mandatory chemical suppression", note: "Mandatory treatment for serious sex offenders on release, staying in the ECHR.", levers: { chemCast: 2 } },
 ];

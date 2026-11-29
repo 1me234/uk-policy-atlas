@@ -40,9 +40,9 @@ export const SANCTION_OPTS = [
   { l: "Secondary sanctions on buyers of Russian oil and gas", gas: 6, oil: 12, gdp: -0.15, diplo: 1.5, sec: 0.5 },
 ];
 export const WAR_OPTS = [
-  { l: "Peacetime", cost: 0, gilt: 0, labK: 0, sec: 0, demand: 0 },
-  { l: "Coalition air and naval operations", cost: 8, gilt: 0.1, labK: 0, sec: 0.5, demand: 0.1 },
-  { l: "Full mobilisation for a major war", cost: 60, gilt: 0.75, labK: 250, sec: 2, demand: 1 },
+  { l: "Peacetime", cost: 0, gilt: 0, labK: 0, sec: 0 },
+  { l: "Coalition air and naval operations", cost: 8, gilt: 0.1, labK: 0, sec: 0.5 },
+  { l: "Full mobilisation for a major war", cost: 60, gilt: 0.75, labK: 250, sec: 2 },
 ];
 export const NATO_OPTS = [
   { l: "NATO as now", cost: 0, sec: 0, diplo: 0 },
