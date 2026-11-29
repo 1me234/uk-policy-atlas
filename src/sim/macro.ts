@@ -83,6 +83,16 @@ const V: Record<string, Vec> = {
   care: { dec: [16, 15, 13, 11, 10, 9, 8, 7, 6, 5], type: [75, 5, 20] },
   mortgage: { dec: [1, 2, 4, 7, 9, 11, 13, 15, 17, 21], type: [8, 52, 40] },
   savings: { dec: [3, 4, 5, 6, 7, 8, 10, 12, 15, 30], type: [45, 20, 35] },
+  // Taxes, rents and housing (finance.ts); approximate, from HMRC CGT and IHT statistics, the Wealth and Assets Survey and the English Housing Survey
+  gains: { dec: [0.5, 0.5, 0.5, 1, 1, 1.5, 2, 3.5, 7, 82.5], type: [35, 20, 45] },
+  wealth: { dec: [1, 1, 1.5, 2, 2.5, 3, 4, 6, 12, 67], type: [45, 20, 35] },
+  estates: { dec: [2, 3, 4, 5, 7, 8, 10, 12, 16, 33], type: [30, 30, 40] }, // heirs
+  property: { dec: [5, 6, 7, 8, 9, 10, 11, 12, 13, 19], type: [40, 25, 35] }, // land and home owners
+  buyers: { dec: [1, 2, 4, 6, 8, 10, 12, 15, 18, 24], type: [5, 50, 45] }, // people buying homes
+  alcohol: { dec: [6, 7, 8, 9, 10, 10.5, 11, 12, 12.5, 14], type: [25, 30, 45] },
+  tobacco: { dec: [14, 13, 12, 11, 10, 10, 9, 8, 7, 6], type: [20, 35, 45] },
+  pensionRel: { dec: [0.5, 1, 2, 3, 5, 7, 10, 14, 20, 37.5], type: [5, 45, 50] },
+  renters: { dec: [20, 17, 14, 12, 10, 8, 7, 5, 4, 3], type: [10, 40, 50] },
 };
 // How each channel maps to households. Receipts: households pay; spending: households receive (cash or in kind).
 // [vector, weight]; several entries split a channel (for example employer NICs between wages, prices and profits).
@@ -91,9 +101,14 @@ const RECEIPTS: Record<string, (P: Record<string, number>) => Map> = {
   income: () => [["basic", 1]], incomeHigher: () => [["higher", 1]], incomeAdd: () => [["add", 1]], pa: () => [["pa", 1]],
   nics: () => [["wages", 1]], nicsEr: (P) => [["wages", P.er_wage_pass], ["spend", (1 - P.er_wage_pass) / 2], ["capital", (1 - P.er_wage_pass) / 2]],
   vat: () => [["spend", 1]], corp: () => [["capital", 0.6], ["wages", 0.4]], fuel: () => [["fuel", 1]], ctax: () => [["ctax", 1]],
+  "fin:cgt": () => [["gains", 1]], "fin:iht": () => [["estates", 1]], "fin:ihtHomes": () => [["estates", 1]], "fin:thr": () => [["pa", 0.6], ["higher", 0.4]],
+  "fin:pension": () => [["pensionRel", 1]], "fin:pnics": (P) => [["wages", P.er_wage_pass], ["spend", (1 - P.er_wage_pass) / 2], ["capital", (1 - P.er_wage_pass) / 2]],
+  "fin:sdlt": () => [["buyers", 1]], "fin:sdltMarket": () => [["buyers", 1]], "fin:surch": () => [["capital", 1]], "fin:biz": (P) => [["capital", P.br_rent_pass], ["spend", 1 - P.br_rent_pass]],
+  "fin:lvt": () => [["property", 1]], "fin:ctrep": () => [["ctax", 1]], "fin:wealth": () => [["wealth", 1]], "fin:alcohol": () => [["alcohol", 1]], "fin:tobacco": () => [["tobacco", 1]],
 };
 const SPEND: Record<string, Map> = {
   nhs: [["services", 1]], socialCare: [["care", 1]], schools: [["schools", 1]], highNeeds: [["schools", 1]], teacherPay: [["schools", 1]], earlyYears: [["childcare", 1]],
+  "fin:lha": [["uc", 1]], "fin:health": [["services", 1]],
   councils: [["services", 1]], welfare: [["welfare", 1]], uc: [["uc", 1]], pension: [["pension", 1]], healthBen: [["health", 1]], inactive: [["health", 1]], hb: [["uc", 1]],
   dHO: [["services", 1]], dMoJ: [["services", 1]], dDfT: [["services", 1]], dDCMS: [["services", 1]], dDWP: [["services", 1]], delivery: [["services", 1]],
 };
@@ -114,8 +129,13 @@ export function distribution(R1: Result, R0: Result, t: number, P: Record<string
   const dm = (R1.mortgageBn?.[t] ?? 0) - (R0.mortgageBn?.[t] ?? 0), ds = (R1.savingsBn?.[t] ?? 0) - (R0.savingsBn?.[t] ?? 0);
   if (dm) put([["mortgage", 1]], -dm);
   if (ds) put([["savings", 1]], ds);
+  // Private rents: tenants pay more (or less), landlords receive it (not a fiscal flow)
+  const dr = (R1.S as any).fin_rentBn?.[t] - ((R0.S as any).fin_rentBn?.[t] ?? 0) || 0;
+  if (dr) { put([["renters", 1]], -dr); put([["capital", 1]], dr * 0.9); }
   // Prices: a higher price level cuts the real value of everyone's income
-  const dp = ((R1.priceLevelPct?.[t] ?? 0) - (R0.priceLevelPct?.[t] ?? 0)) / 100;
+  // (inflation from a higher target or lost credibility is matched by pay and benefits over time, so it is left out)
+  const trendLvl = ((R1.S as any).fin_trendLevel?.[t] ?? 0) - ((R0.S as any).fin_trendLevel?.[t] ?? 0);
+  const dp = ((R1.priceLevelPct?.[t] ?? 0) - (R0.priceLevelPct?.[t] ?? 0) - trendLvl) / 100;
   const perHh = (bn: number, share: number) => (bn * 1e9) / (HOUSEHOLDS_M * 1e6 * share) ;
   const decRows: DistRow[] = dec.map((bn, i) => { const g = perHh(bn, 0.1) - dp * DECILE_INCOME[i] * 1000; return { label: `${i + 1}${i === 0 ? " (poorest)" : i === 9 ? " (richest)" : ""}`, gain: g, pct: (g / (DECILE_INCOME[i] * 1000)) * 100, hh: HOUSEHOLDS_M / 10 }; });
   const avgInc = DECILE_INCOME.reduce((a, b) => a + b, 0) / 10;
