@@ -12,6 +12,7 @@ import type { ParamValues } from "./params";
 import { AREA, AREAS, eqAt, metricPaths, METRICS, runSubs, SubRun, ZERO_RUN } from "./subs";
 import { VISA_GROUP, VISA_LEVERS, VISA_ZERO, visaAssess, visaChannels, visaDemand, VisaLevers, VisaPaths, visaPaths, visaSupply } from "./migration";
 import { delivered, DELIVERY_BN, DELIVERY_CAP } from "./macro";
+import { SC_CAPITAL, SC_GROUPS, SC_LEVERS, SC_NO_IMPULSE, SC_ZERO, scAssess, scChannels, ScLevers, scMacro, ScPaths, scPaths } from "./statecraft";
 
 export const YEARS = ["2026-27", "2027-28", "2028-29", "2029-30", "2030-31", "2031-32", "2032-33", "2033-34", "2034-35", "2035-36"];
 export const RULE_YEAR = "2029-30"; // fiscal rules are assessed in this year
@@ -53,7 +54,7 @@ export type Levers = {
   chemCast: number; chemExtend: number;
   projects?: Record<string, number>; // project id → % change in annual spend (-100 cancels)
   subs?: Record<string, number>; // spending subsection id → £bn a year targeted at it, real terms (subs.ts)
-} & VisaLevers; // work, study and family visas (src/sim/migration.ts)
+} & VisaLevers & ScLevers; // work, study and family visas (src/sim/migration.ts); utilities, ownership, trade, foreign affairs and defence (statecraft.ts)
 export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0, personalAllowancePct: 0, employeeNics: 0, employerNics: 0, vat: 0, corpTax: 0, fuelDutyPct: 0, councilTaxPp: 0,
   dHO: 0, dMoJ: 0, dDfT: 0, dDEFRA: 0, dDESNZ: 0, dDSIT: 0, dFCDO: 0, dDCMS: 0, dDWP: 0, dHMRC: 0,
   nhs: 0, socialCare: 0, nhsProductivity: 0, schools: 0, highNeeds: 0, teacherPay: 0, earlyYears: 0,
@@ -62,9 +63,9 @@ export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0,
   giltShock: 0, demandShock: 0, netMigration: 0, mogCost: 0,
   asyCaseworkers: 0, asyAppeals: 0, returnsCapacity: 0, detentionPlaces: 0, returnDeals: 0, dispersalPlaces: 0, arrivalsShock: 0,
   echr: 0, asylumInadmissible: 0, appealsRoute: 0, settlementExtra: 0, deprivation: 0, descentEntry: 0, nationalityBan: 0, returnsPenalty: 0,
-  chemCast: 0, chemExtend: 0, ...VISA_ZERO };
+  chemCast: 0, chemExtend: 0, ...VISA_ZERO, ...SC_ZERO };
 
-export type NumKey = Exclude<keyof Levers, "projects" | "subs">;
+export type NumKey = Exclude<keyof Levers, "projects" | "subs" | "own" | "aid">;
 export type LeverDef = { k: NumKey; group: string; label: string; unit: string; min: number; max: number; step: number; help?: string; opts?: string[] };
 /** How a lever value reads: an option name for option levers, otherwise a signed number and unit. */
 export const leverText = (l: LeverDef, v: number) => l.opts ? l.opts[Math.round(v)] ?? String(v) : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(l.step < 1 ? (l.step < 0.5 ? 2 : 1) : 0)}${l.unit === "£bn" ? "bn" : ` ${l.unit}`}`;
@@ -133,8 +134,9 @@ export const LEVERS: LeverDef[] = [
   { k: "demandShock", group: G.shock, label: "Demand shock (recession or boom)", unit: "% GDP", min: -5, max: 3, step: 0.25, help: "A hit to demand in the first year that fades as the economy recovers." },
   { k: "netMigration", group: G.shock, label: "Net migration vs OBR forecast", unit: "k/yr", min: -300, max: 300, step: 10, help: "A general shift in net migration, valued at average output and public service cost. For specific visa routes use 'Work, study and family visas'." },
   ...VISA_LEVERS,
+  ...SC_LEVERS,
 ];
-export const LEVER_GROUPS = [...Object.values(G), VISA_GROUP];
+export const LEVER_GROUPS = [...Object.values(G), VISA_GROUP, ...SC_GROUPS];
 /** Supply channels the automatic stabiliser skips because their tax is counted explicitly. */
 export const NO_STABILISER = new Set<string>(["visaLabour"]);
 
@@ -221,7 +223,7 @@ export type Paths = {
   ccTreated: number[]; ccPrevented: number[]; ccMandatory: number[];
   // Outcomes of spending in detail (subs.ts), one path per metric
   [k: `o_${string}`]: number[];
-} & VisaPaths; // visa routes: flat arrays named visa* (src/sim/migration.ts)
+} & VisaPaths & ScPaths; // visa routes: flat arrays named visa* (src/sim/migration.ts); statecraft paths sc*, f*, m*, own_* (statecraft.ts)
 export type Result = {
   years: string[];
   dReceipts: Channel[]; dSpend: Channel[]; // £bn, + = more receipts / more spending
@@ -241,6 +243,8 @@ export type Result = {
   cpiPp?: number[]; priceLevelPct?: number[]; priceLevelTaxPct?: number[]; bankRatePp?: number[]; giltPp?: number[]; mortgageBn?: number[]; savingsBn?: number[]; interestPrices?: number[];
   // Barnett consequentials before the devolved governments' carry-forward
   barnettGross?: number[];
+  // Financial transactions (nationalisation, sovereign fund) added to net debt, and the fund's assets that offset them in PSNFL
+  scFtx?: number[]; scAssetCum?: number[];
 };
 
 const sum = (a: number[][]) => a[0].map((_, i) => a.reduce((t, x) => t + x[i], 0));
@@ -263,7 +267,8 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     const a = (t: number) => (active ? on(t) : 0), s = (t: number) => (active ? since(t) : -1);
     const SR: SubRun = active ? runSubs(X, B.rdel, n, on, since) : ZERO_RUN, E = (k: string, t: number) => eqAt(SR, k, t);
     const V = visaPaths(X, P, a, s, n);
-    const out: Paths = { ...V, waiting: [], delayed: [], teachers: [], police: [], childPov: [], penPov: [], homes: [], homesExtraCum: [], homesPrivateExtra: [], housePricePct: [], ta: [], prisonPop: [], prisonCap: [], labour: [], residents: [],
+    const SC = scPaths(X, P, a, s, n, B.gdp.map((g, t) => g / priceIdx(t)));
+    const out: Paths = { ...V, ...SC, waiting: [], delayed: [], teachers: [], police: [], childPov: [], penPov: [], homes: [], homesExtraCum: [], homesPrivateExtra: [], housePricePct: [], ta: [], prisonPop: [], prisonCap: [], labour: [], residents: [],
       asyArrivals: [], asyClaims: [], asyAwaiting: [], asyAppeals: [], asyAppealDisp: [], asyRefused: [], asyLimbo: [], asySupported: [], asyHotels: [], asyReturns: [], asyExtraReturns: [], asyNonAsylum: [], irregular: [], asyDealsUsed: [], asyGrants: [],
       echr: [], legalRisk: [], diplomatic: [], settleDeferred: [], deprived: [], descentCum: [], banBlocked: [], ccTreated: [], ccPrevented: [], ccMandatory: [] };
     // Asylum system state (thousands of people)
@@ -391,6 +396,8 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
       out.echr.push(echr); out.legalRisk.push(Math.min(10, risk)); out.diplomatic.push(Math.max(0, Math.min(10, diplo + E("eq:diplo", t))));
     }
     Object.assign(out, metricPaths(SR, n));
+    // Statecraft: EU free movement, conscription and mobilisation change the workforce; trade, aid and alliances move diplomatic friction
+    for (const t of idx) { out.labour[t] += SC.scLabourK[t]; out.residents[t] += SC.scResidents[t]; out.diplomatic[t] = Math.max(0, Math.min(10, out.diplomatic[t] + SC.scDiplo[t])); }
     return out;
   };
   // Services see the money departments actually spend in a typical year, not the plan (macro.ts)
@@ -482,8 +489,10 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   dSpend.push(...subCh);
   const visaCh = visaChannels(S, priceIdx);
   dReceipts.push(...visaCh.receipts); dSpend.push(...visaCh.spend);
+  const scCh = scChannels(S, SB, priceIdx);
+  dReceipts.push(...scCh.receipts); dSpend.push(...scCh.spend);
   const get = (arr: Channel[], id: string) => arr.find((c) => c.id === id)!.v;
-  const CAPITAL = ["capital", "housing", "prisons", "projects", "detCapital", "deliveryCap", ...subCh.filter((c) => c.id.endsWith(":cap")).map((c) => c.id)];
+  const CAPITAL = ["capital", "housing", "prisons", "projects", "detCapital", "deliveryCap", ...SC_CAPITAL, ...subCh.filter((c) => c.id.endsWith(":cap")).map((c) => c.id)];
   const WELFARE = ["welfare", "uc", "pension", "healthBen", "inactive", "hb", "settleBen", ...subCh.filter((c) => c.id.endsWith(":wel")).map((c) => c.id)];
   const TAXES_INC = ["income", "incomeHigher", "incomeAdd", "pa", "nics", "nicsEr", "compliance", "ctax"];
 
@@ -492,13 +501,14 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   const impulse = (t: number) => {
     const g = B.gdp[t], m = (v: number[]) => (v[t] / g) * 100;
     let cap = 0, res = 0, wel = 0;
-    for (const c of dSpend) { if (CAPITAL.includes(c.id)) cap += m(c.v); else if (WELFARE.includes(c.id)) wel += m(c.v); else res += m(c.v); }
+    for (const c of dSpend) { if (SC_NO_IMPULSE.has(c.id)) continue; if (CAPITAL.includes(c.id)) cap += m(c.v); else if (WELFARE.includes(c.id)) wel += m(c.v); else res += m(c.v); }
     const inc = TAXES_INC.reduce((s, id) => s + m(get(dReceipts, id)), 0);
     return P.m_capital * cap + P.m_resource * res + P.m_welfare * wel - P.m_income * inc - P.m_vat * m(get(dReceipts, "vat")) - P.m_corp * m(get(dReceipts, "corp")) - P.m_fuel * m(get(dReceipts, "fuel"));
   };
   // Entry bans cost trade, tourism and education exports, and invite retaliation
   const visaExports = visaDemand(S, B.gdp, priceIdx, P); // international students' fees and spending are exports
-  const demandRaw = idx.map((t) => on(t) * (impulse(t) + L.demandShock * fade(t) - (L.nationalityBan / 10) * P.ban_trade) + visaExports[t]);
+  const scm = scMacro(S, SB, B.gdp, priceIdx, P); // utilities, ownership, trade, foreign affairs and defence (statecraft.ts)
+  const demandRaw = idx.map((t) => on(t) * (impulse(t) + L.demandShock * fade(t) - (L.nationalityBan / 10) * P.ban_trade) + visaExports[t] + scm.demand[t]);
   // Supply: public investment builds potential output; extra workers add output; private housebuilding adds residential investment
   const capTotal = (t: number) => CAPITAL.reduce((s, id) => s + get(dSpend, id)[t], 0);
   // Firms and workers (macro.ts): jobs lost or gained through employer NICs, labour supply from taxes on earnings,
@@ -523,6 +533,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     { id: "business", label: "Business investment and FDI (corporation tax)", v: idx.map((t) => -firms * L.corpTax * (P.ct_gdp + fdiGdp) * ctConv(t)) },
     { id: "taxLabour", label: "Hours and jobs (employer NICs and taxes on earnings)", v: idx.map((t) => ((erJobs[t] + taxLabourK[t]) * P.output_per_worker / 1e6 * priceIdx(t)) / B.gdp[t] * 100 * 1000) },
     { id: "visaLabour", label: "Workers on visas (by route and pay)", v: visaSupply(S, B.gdp, priceIdx) },
+    ...scm.supply,
   ];
   const supply = sum(supplyParts.map((c) => c.v));
 
@@ -530,7 +541,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   // The MPC looks through most of a tax-driven jump and responds to the rest and to demand (a Taylor rule), and a
   // higher Bank Rate damps demand the next year.
   const pr = P.prices_on ?? 0;
-  const taxLevel = idx.map((t) => pr * on(t) * (P.cpi_vat * L.vat + P.cpi_fuel * L.fuelDutyPct + P.cpi_er * erBn[t] * ramp(since(t), 2)));
+  const taxLevel = idx.map((t) => pr * (on(t) * (P.cpi_vat * L.vat + P.cpi_fuel * L.fuelDutyPct + P.cpi_er * erBn[t] * ramp(since(t), 2)) + scm.cpi[t])); // + energy bills, tariffs and world prices
   const demand: number[] = [], gapInfl: number[] = [], bankRatePp: number[] = [];
   for (const t of idx) {
     demand[t] = demandRaw[t] - pr * P.mp_gdp * (t ? bankRatePp[t - 1] : 0);
@@ -561,15 +572,15 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   for (const t of idx) {
     const prevD = t ? dPsnd[t - 1] : 0;
     const repriced = on(t) ? Math.min(1, P.reprice_y1 / 100 + since(t) / P.avg_maturity) : 0;
-    interest[t] = (P.marginal_rate / 100) * prevD + (L.giltShock / 100) * repriced * B.psnd[t] + interestPrices[t]
+    interest[t] = (P.marginal_rate / 100) * prevD + ((L.giltShock + scm.gilt[t]) / 100) * repriced * B.psnd[t] + interestPrices[t]
       + (giltPp[t] / 100) * repriced * B.psnd[t] * (1 - (P.br_liab ?? 0));
     dPsnb[t] = totalSpend[t] - totalRec[t] + stabiliser[t] + interest[t];
-    dPsnd[t] = prevD + dPsnb[t];
+    dPsnd[t] = prevD + dPsnb[t] + scm.ftx[t]; // nationalisation and the sovereign fund add to debt without adding to borrowing
   }
   const psnb = idx.map((t) => B.psnb[t] + dPsnb[t]);
   const psnd = idx.map((t) => B.psnd[t] + dPsnd[t]);
   const cbd = idx.map((t) => B.cbd[t] + dPsnb[t] - capTotal(t));
-  const psnflPct = idx.map((t) => ((B.psnfl[t] + dPsnd[t]) / gdp[t]) * 100);
+  const psnflPct = idx.map((t) => ((B.psnfl[t] + dPsnd[t] - scm.assetCum[t]) / gdp[t]) * 100); // the fund's assets offset its borrowing
   const unemploymentPp = idx.map((t) => -P.okun * demand[t]);
   const unemploymentK = unemploymentPp.map((x) => (x / 100) * P.labour_force * 1000);
   const employmentK = idx.map((t) => -unemploymentK[t] + S.labour[t] + erJobs[t] + taxLabourK[t] + S.visaWorkersNet[t]);
@@ -604,6 +615,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     defencePct: idx.map((t) => P.defence_base_pct + ((on(t) * L.defence + subOf("defence", t)) * priceIdx(t) / gdp[t]) * 100),
     S, SB, rules, events, scores,
     erJobsSme, erJobsLarge, taxLabourK, bizInvPct, fdiGdpPct, cpiPp, priceLevelPct, priceLevelTaxPct, bankRatePp, giltPp, mortgageBn, savingsBn, interestPrices, barnettGross,
+    scFtx: scm.ftx, scAssetCum: scm.assetCum,
   };
 }
 
@@ -669,6 +681,8 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
   if (tp >= 0) events.push({ t: tp, tone: dPov[tp] < 0 ? "good" : "bad", area: "Poverty", text: `About ${Math.abs(dPov[tp] * 1000).toFixed(0)}k ${dPov[tp] < 0 ? "fewer" : "more"} children in relative poverty from ${YEARS[tp]}.` });
   const VA = visaAssess(S, SB, T, gdpPct, S.residents.map((r, t) => r - SB.residents[t]));
   events.push(...VA.events);
+  const SCA = scAssess(S, SB, T, YEARS);
+  events.push(...SCA.events);
   events.sort((a, b) => a.t - b.t);
 
   // ---------- Scorecard at the horizon ----------
@@ -704,6 +718,7 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
     { area: "Law", label: "Diplomatic friction (0 to 10)", unit: "", base: SB.diplomatic[T], scen: S.diplomatic[T], higherIsBetter: false },
     { area: "Justice", label: "Sexual reoffences prevented (cumulative)", unit: "", base: SB.ccPrevented[T], scen: S.ccPrevented[T], higherIsBetter: true },
     ...VA.scores,
+    ...SCA.scores,
     // Outcomes of spending in detail (subs.ts), marked so the scorecard can show only the ones that move
     ...METRICS.map((m) => ({ area: m.group, label: m.label, unit: m.unit, base: SB[`o_${m.id}`]?.[T] ?? m.base, scen: S[`o_${m.id}`]?.[T] ?? m.base, higherIsBetter: m.higher, detail: m.id })),
   ];
