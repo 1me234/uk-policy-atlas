@@ -5,6 +5,8 @@
 // new project at a point on the map) become moves of the national levers the model already has, and a game's
 // national levers are shared back out to places by formula so the map can show what a plan means where.
 import { Levers, NumKey, YEARS, ZERO } from "../sim/engine";
+import { AREA, SUB } from "../sim/subs";
+const ENGLAND_AREAS = ["nhs", "nhscap", "schools", "schcap", "skills", "councils"];
 
 export type Level = "nation" | "region" | "lad";
 export const NATION: Record<string, { code: string; name: string }> = {
@@ -211,6 +213,16 @@ export function shareOut(W: World, L: Levers, targeted: Change[], t: number): { 
     const pool = s.england ? eng : lads, tot = pool.reduce((x, a) => x + s.key(a.q), 0); if (!tot) continue;
     for (const a of pool) put(a.code, s.label, (bn * 1e9 * s.key(a.q)) / tot);
     if (s.england) for (const a of lads) if (a.nation !== NATION.E.code) put(a.code, "Barnett consequentials", (bn * 1e9 * (a.q.pop ?? 0)) / engPop);
+  }
+  // Money targeted at spending subsections (subs.ts): England-only areas by what drives them, with Barnett
+  // consequentials for the devolved nations; UK-wide areas by population (benefits by benefit spending).
+  for (const [id, bn] of Object.entries(L.subs ?? {})) {
+    const sb = SUB[id]; if (!bn || !sb) continue;
+    const ar = AREA[sb.area], england = ENGLAND_AREAS.includes(sb.area), line = `Spending in detail: ${ar.label.replace(/ \(.*\)$/, "")}`;
+    const key = (q: Q) => sb.area.startsWith("sch") || sb.area === "skills" ? q.s_pupils ?? 0 : sb.area === "councils" ? q.c_nre ?? 0 : sb.area === "welfare" ? q["wb:Total"] ?? 0 : q.pop ?? 0;
+    const pool = england ? eng : lads, tot = pool.reduce((x, a) => x + key(a.q), 0); if (!tot) continue;
+    for (const a of pool) put(a.code, line, (bn * 1e9 * key(a.q)) / tot);
+    if (england) for (const a of lads) if (a.nation !== NATION.E.code) put(a.code, "Barnett consequentials", (ar.barnett * bn * 1e9 * (a.q.pop ?? 0)) / engPop);
   }
   for (const p of PCT) {
     const pct = (L as any)[p.lever] ?? 0; if (!pct) continue;

@@ -47,11 +47,11 @@ export function usePopulation() {
 
 type Group = { name: string; size?: (p: Pop, R: Result, y: number) => number; sizeNote?: string; scores: string[]; lines: string[] };
 const GROUPS: Group[] = [
-  { name: "Children (under 18)", size: (p) => p.u18, scores: ["Children in relative poverty", "Teachers (FTE)", "SEND deficit"], lines: ["schools", "highNeeds", "teacherPay", "earlyYears", "uc"] },
+  { name: "Children (under 18)", size: (p) => p.u18, scores: ["Children in relative poverty", "Teachers (FTE)", "SEND deficit", "Children waiting for community health services (incl. speech and language therapy)", "Average Attainment 8 score at GCSE", "Children in care (England)"], lines: ["schools", "highNeeds", "teacherPay", "earlyYears", "uc"] },
   { name: "Working-age adults (18 to 64)", size: (p) => p.all - p.u18 - p.o65, scores: ["Employment", "Real GDP level", "GDP per person"], lines: ["income", "incomeHigher", "incomeAdd", "pa", "nics", "nicsEr", "vat", "fuel", "uc", "healthBen", "welfare", "cs"] },
   { name: "Pensioners (65 and over)", size: (p) => p.o65, scores: ["Pensioners in relative poverty"], lines: ["pension", "socialCare"] },
   { name: "Disabled people and carers", sizeNote: "about 3.7m claim PIP or the UC health element", scores: [], lines: ["healthBen", "socialCare"] },
-  { name: "Patients waiting for NHS care", size: (_, R, y) => R.waiting[y], scores: ["NHS waiting list", "Beds held by delayed discharges"], lines: ["nhs", "inactive"] },
+  { name: "Patients waiting for NHS care", size: (_, R, y) => R.waiting[y], scores: ["NHS waiting list", "Beds held by delayed discharges", "A&E patients seen within 4 hours", "GP practice appointments a month", "Cancer treatment within 62 days of urgent referral", "Adults waiting for community health services", "People waiting for mental health treatment"], lines: ["nhs", "inactive"] },
   { name: "Homeless households in temporary accommodation", size: (_, R, y) => R.S.ta[y] * 1000, scores: ["Households in temporary accommodation", "Homes built a year", "House prices", "Rents and house prices from population change"], lines: ["ta", "housing", "hb"] },
   { name: "Council taxpayers and local services", size: (p) => p.all, scores: ["Usable reserves"], lines: ["ctax", "councils"] },
   { name: "People on work, study and family visas", sizeNote: "about 1.8m before settlement", scores: ["Residents on work, study and family visas", "Workers on visas", "Net migration from visa changes"], lines: ["visaTax", "visaIndirect", "visaFees", "visaLevy", "visaServices"] },
