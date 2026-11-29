@@ -25,11 +25,20 @@ export type Game = {
   saves?: SavePoint[]; // save points inside this game, newest first
   rev?: number; // bumped when a save point is loaded, so the screen reloads
   draftAt?: string; // when the draft was last autosaved
+  echrV?: number; // set once the game uses the left-the-ECHR assumption
 };
 export type SavePoint = { id: string; label: string; at: string; state: Omit<Game, "saves"> };
 
 export const GAMES_KEY = "atlas-campaigns";
-export const readGames = (): Game[] => { try { return JSON.parse(localStorage.getItem(GAMES_KEY) || "[]"); } catch { return []; } };
+export const readGames = (): Game[] => { try { return (JSON.parse(localStorage.getItem(GAMES_KEY) || "[]") as Game[]).map(echrLeft); } catch { return []; } };
+// The project now assumes the UK has left the ECHR (echr = 3). Games saved before that had 0 ("stay in") as the
+// default, so they are moved onto the new assumption once; a game marked echrV keeps whatever the player chose.
+const fixL = <T extends { echr?: number } | undefined>(L: T): T => (L && (L.echr ?? 0) === 0 ? { ...L, echr: 3 } : L);
+function echrLeft(g: Game): Game {
+  if (g.echrV) return g;
+  const fix = (x: Omit<Game, "saves">) => ({ ...x, turns: x.turns.map((u) => ({ ...u, levers: fixL(u.levers) })), draft: fixL(x.draft), echrV: 1 });
+  return { ...fix(g), saves: g.saves?.map((sp) => ({ ...sp, state: fix(sp.state) })) } as Game;
+}
 export const writeGames = (gs: Game[]) => { try { localStorage.setItem(GAMES_KEY, JSON.stringify(gs)); } catch {} };
 export const getGame = (id: string) => readGames().find((g) => g.id === id);
 /** Change one game in storage. Other open pages are told through the storage event. */

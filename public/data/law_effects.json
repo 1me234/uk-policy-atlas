@@ -1113,18 +1113,15 @@
     },
     {
      "id": "upwcap",
-     "label": "Raise the unpaid work cap above 300 hours",
+     "label": "Raise or remove the 300-hour unpaid work cap",
      "knock": [
       {
        "dim": "legal",
-       "text": "Schedule 9 caps unpaid work at 300 hours. Raising it lets the unpaid work lever go further."
-      }
-     ],
-     "powers": [
+       "text": "Schedule 9 caps an unpaid work requirement at 300 hours. Raising or removing the cap lets courts order as many hours as Parliament allows."
+      },
       {
-       "k": "upwHours",
-       "max": 400,
-       "label": "Unpaid work hours can rise up to 400%"
+       "dim": "fiscal",
+       "text": "Every extra hour needs supervision: about £9 an hour in this model."
       }
      ]
     }
@@ -1156,6 +1153,54 @@
      "democracy": -2
     }
    ]
+  },
+  {
+   "title": "Capital Punishment Act",
+   "new": true,
+   "summary": "A template Act for this atlas. Restores the death penalty in England and Wales for the offences the player chooses (murder by default), sets the method, appeal route and a mandatory review by the Court of Appeal and Supreme Court, and repeals the Murder (Abolition of Death Penalty) Act 1965 and s.36 of the Crime and Disorder Act 1998. Sentences can be passed from the year after it comes into force.",
+   "enact": {
+    "knock": [
+     {
+      "dim": "legal",
+      "text": "Domestically it is primary legislation and cannot be struck down. With the UK outside the ECHR (the project's assumption), Protocols 6 and 13 no longer bind it. The UK remains party to the ICCPR Second Optional Protocol (ratified 1999), which has no withdrawal clause; the UN Human Rights Committee says it cannot be denounced, so this would be a continuing treaty breach."
+     },
+     {
+      "dim": "legal",
+      "text": "Convictions are not infallible: since 1973 about 200 people sentenced to death in the US have been exonerated, and studies estimate around 4% of those sentenced are innocent (Gross et al., PNAS 2014). Historic UK cases include Timothy Evans, Derek Bentley and Mahmood Mattan, all later pardoned or quashed."
+     },
+     {
+      "dim": "diplomatic",
+      "text": "The Council of Europe and the EU would treat it as a breach of a core value; EU states, and most others, refuse extradition where a death sentence is possible unless assurances are given (Soering principle, EU Charter Art 19). Security and trade partners would raise it."
+     },
+     {
+      "dim": "fiscal",
+      "text": "Capital cases cost more than life imprisonment once trials and the appeal process are included: US studies put the extra at roughly $1m to $3m a case. The model uses about £1.2m a case plus death-row custody."
+     },
+     {
+      "dim": "social",
+      "text": "Polls show around half of the British public supports the death penalty for some murders (YouGov, Ipsos), but support falls when wrongful convictions are raised. Evidence on deterrence is inconclusive (US National Research Council, 2012)."
+     }
+    ],
+    "levers": [
+     {
+      "k": "dpStatute",
+      "v": 1
+     }
+    ],
+    "democracy": -5
+   }
+  },
+  {
+   "title": "Murder (Abolition of Death Penalty) Act 1965",
+   "summary": "Abolished the death penalty for murder in Great Britain, replacing it with a mandatory life sentence. Made permanent in 1969. The last executions were in 1964; the death penalty for all remaining offences was abolished by the Crime and Disorder Act 1998 s.36 and the Human Rights Act 1998 (Protocol 6).",
+   "repeal": {
+    "knock": [
+     {
+      "dim": "legal",
+      "text": "Repealing it alone does not bring back the death penalty: under s.16(1)(a) of the Interpretation Act 1978 a repeal does not revive what it abolished, and s.36 of the Crime and Disorder Act 1998 also abolished it for treason and piracy. Use the Capital Punishment Act template to restore it."
+     }
+    ]
+   }
   }
  ],
  "democracy": {

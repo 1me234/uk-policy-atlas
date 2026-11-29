@@ -163,6 +163,7 @@ export const PARAMS: Param[] = [
   { id: "violent_released", group: "Sentencing", label: "Other serious violent offenders released each year", value: 10, unit: "k", kind: "assumption", step: 0.5 },
   { id: "cc_violent_effect", group: "Sentencing", label: "Cut in non-sexual violent reoffending from treatment", value: 0, unit: "×", kind: "assumption", note: "No good evidence of any effect. Change it to test the claim.", step: 0.01 },
   { id: "reoffence_custody", group: "Sentencing", label: "Prison years per serious reoffence", value: 5, unit: "years", kind: "assumption", step: 0.5 },
+  { id: "echr_assumed", group: "Law assumptions", label: "ECHR position assumed in the baseline (0 = in, 3 = left)", value: 3, unit: "", kind: "assumption", note: "Project assumption set by the user: the UK has left the European Convention on Human Rights. 0 = in with the Human Rights Act, 1 = in without it, 2 = in and derogating, 3 = left. Set the ECHR lever to the same value for 'no change'.", min: 0, max: 3, step: 1 },
   // Sentencing lengths, community sentences and penal labour (src/sim/justice.ts)
   ...JUSTICE_PARAMS,
   // Projects and defence

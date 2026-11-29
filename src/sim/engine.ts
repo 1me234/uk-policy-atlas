@@ -59,7 +59,7 @@ export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0,
   prisonCapital: 0, sentencingPct: 0, defence: 0, otherDept: 0, capital: 0, civilServicePct: 0, hmrcStaff: 0,
   giltShock: 0, demandShock: 0, netMigration: 0, mogCost: 0,
   asyCaseworkers: 0, asyAppeals: 0, returnsCapacity: 0, detentionPlaces: 0, returnDeals: 0, dispersalPlaces: 0, arrivalsShock: 0,
-  echr: 0, asylumInadmissible: 0, appealsRoute: 0, settlementExtra: 0, deprivation: 0, descentEntry: 0, nationalityBan: 0, returnsPenalty: 0,
+  echr: 3, asylumInadmissible: 0, appealsRoute: 0, settlementExtra: 0, deprivation: 0, descentEntry: 0, nationalityBan: 0, returnsPenalty: 0,
   chemCast: 0, chemExtend: 0, ...JUSTICE_ZERO, ...VISA_ZERO };
 
 export type NumKey = Exclude<keyof Levers, "projects" | "crews">;
@@ -115,7 +115,7 @@ export const LEVERS: LeverDef[] = [
   { k: "returnDeals", group: G.asylum, label: "Returns and third-country deals", unit: "k/yr", min: 0, max: 50, step: 1, help: "People other states agree to accept each year (like UK-France 'one in, one out' or a Rwanda-style deal), paid per person." },
   { k: "dispersalPlaces", group: G.asylum, label: "Extra dispersal accommodation (to close hotels)", unit: "k", min: 0, max: 40, step: 1 },
   { k: "arrivalsShock", group: G.asylum, label: "Small boat arrivals vs today, before deterrence", unit: "k/yr", min: -30, max: 60, step: 1, help: "A change in crossings from outside UK policy: conflict, French enforcement, the weather." },
-  { k: "echr", group: G.law, label: "European Convention on Human Rights", unit: "", min: 0, max: 3, step: 1, opts: ["Stay in (current)", "Repeal the Human Rights Act, stay in", "Derogate (Art 15) for migration", "Leave (six months' notice)"], help: "Changes how many removals are stopped by legal challenge and ends humanitarian protection on Article 3 grounds if the UK leaves. Leaving raises Northern Ireland, devolution and EU police cooperation questions." },
+  { k: "echr", group: G.law, label: "European Convention on Human Rights", unit: "", min: 0, max: 3, step: 1, opts: ["Back in the Convention, Human Rights Act in force", "Back in, Human Rights Act repealed", "Back in, derogating (Art 15) for migration", "Left the Convention (project assumption)"], help: "This project assumes the UK has left the ECHR: that is the baseline every result is compared with (parameter 'ECHR position assumed in the baseline'). Moving this lever rejoins, which brings back Strasbourg, Rule 39 measures, humanitarian protection on Article 3 grounds and Protocol 13's ban on the death penalty." },
   { k: "asylumInadmissible", group: G.law, label: "Asylum claims from irregular arrivals declared inadmissible", unit: "%", min: 0, max: 100, step: 5, help: "Those claims are not processed. People can only be removed if a deal or a returns route exists; otherwise they wait in support, unable to work." },
   { k: "appealsRoute", group: G.law, label: "Asylum appeals", unit: "", min: 0, max: 2, step: 1, opts: ["Immigration tribunal (current)", "Fast-track appeals authority (2026 Bill)", "Abolish appeals: decisions final in the Home Office"], help: "Abolition speeds removal but pushes challenges into judicial review and raises legal risk." },
   { k: "settlementExtra", group: G.law, label: "Extra years before indefinite leave to remain", unit: "years", min: 0, max: 15, step: 1, help: "Added to today's five-year qualifying period, for new grants only. The government has consulted on ten years ('earned settlement')." },
@@ -300,7 +300,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
 
       // ---- Asylum and borders ----
       const opt = (v: number) => Math.round(a(t) * v); // option index in force, 0 before the policy starts
-      const echr = opt(X.echr), route = opt(X.appealsRoute), cc = opt(X.chemCast), ext = opt(X.chemExtend);
+      const echr = a(t) ? Math.round(X.echr) : Math.round(P.echr_assumed ?? 3), route = opt(X.appealsRoute), cc = opt(X.chemCast), ext = opt(X.chemExtend);
       const r2 = ramp(s(t), 2);
       // Share of planned removals stopped by legal challenge: lower without the HRA or the Convention; ending appeals pushes cases into judicial review
       const block = Math.min(0.6, P.legal_block * [1, 0.8, 0.7, 0.35][echr] + (route === 2 && echr < 3 ? 0.1 : 0));
@@ -578,7 +578,10 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
   crossing("Asylum", S.asyLimbo, SB.asyLimbo, (x) => x > 20, true, (t) => `More than 20,000 people with inadmissible claims are waiting in ${YEARS[t]} with nowhere to be removed to, unable to work and housed at public expense`, () => "");
   crossing("Asylum", S.asyAwaiting, SB.asyAwaiting, (x) => x > 100, true, (t) => `The initial decision backlog passes 100,000 in ${YEARS[t]}`, () => "");
   const firstOpt = (a: number[], v: number) => a.findIndex((x) => Math.round(x) === v);
-  const tLeave = firstOpt(S.echr, 3), tHra = firstOpt(S.echr, 1), tDer = firstOpt(S.echr, 2);
+  const firstNew = (v: number) => S.echr.findIndex((x, t) => Math.round(x) === v && Math.round(SB.echr[t]) !== v);
+  const tLeave = firstNew(3), tHra = firstNew(1), tDer = firstNew(2);
+  const tRejoin = S.echr.findIndex((x, t) => Math.round(x) < 3 && Math.round(SB.echr[t]) === 3);
+  if (tRejoin >= 0) events.push({ t: tRejoin, tone: "info", area: "Law", text: "The UK rejoins the European Convention on Human Rights. Strasbourg cases and Rule 39 interim measures return, humanitarian protection on Article 3 grounds comes back, and Protocols 6 and 13 again forbid the death penalty. Rejoining needs the Council of Europe's agreement." });
   if (tLeave >= 0) {
     events.push({ t: tLeave, tone: "bad", area: "Law", text: "The UK gives six months' notice to leave the ECHR. Strasbourg cases and Rule 39 measures end; humanitarian protection on Article 3 grounds goes, but the Refugee Convention, the Convention Against Torture and UK judicial review still limit removals." });
     events.push({ t: tLeave, tone: "bad", area: "Northern Ireland", text: "The Belfast (Good Friday) Agreement commits the UK to incorporating the ECHR in Northern Ireland law, and Article 2 of the Windsor Framework bars any diminution of rights. Expect legal challenges in Belfast, objections from Dublin and pressure on the Agreement." });
@@ -659,7 +662,7 @@ export const PRESETS: { name: string; note: string; levers: Partial<Levers> }[] 
   { name: "Gilt market shock", note: "Yields up 1.5 percentage points with no policy response.", levers: { giltShock: 1.5 } },
   { name: "NHS productivity drive", note: "1.5pp extra productivity growth a year with no extra money.", levers: { nhsProductivity: 1.5 } },
   { name: "Clear the asylum system", note: "1,000 extra caseworkers, 20,000 more appeals a year, 15,000 dispersal places to close hotels, 20,000 more enforced returns with 3,000 detention places, and 5,000 a year through returns deals.", levers: { asyCaseworkers: 1, asyAppeals: 20, dispersalPlaces: 15, returnsCapacity: 20, detentionPlaces: 3, returnDeals: 5, returnsPenalty: 1 } },
-  { name: "Leave the ECHR and remove at scale", note: "Close to the Conservative and Reform UK plans: leave the ECHR, declare irregular arrivals' claims inadmissible, end appeals, 100,000 extra removals a year with 24,000 detention places and 20,000 a year through third-country deals.", levers: { echr: 3, asylumInadmissible: 100, appealsRoute: 2, returnsCapacity: 100, detentionPlaces: 24, returnDeals: 20, returnsPenalty: 1 } },
+  { name: "Remove at scale outside the ECHR", note: "Close to the Conservative and Reform UK plans (the ECHR exit is already the baseline): declare irregular arrivals' claims inadmissible, end appeals, 100,000 extra removals a year with 24,000 detention places and 20,000 a year through third-country deals.", levers: { echr: 3, asylumInadmissible: 100, appealsRoute: 2, returnsCapacity: 100, detentionPlaces: 24, returnDeals: 20, returnsPenalty: 1 } },
   { name: "Inadmissibility without removals", note: "The Illegal Migration Act lesson: declare claims inadmissible with no extra removal capacity.", levers: { asylumInadmissible: 100 } },
   { name: "Earned settlement", note: "Ten years to indefinite leave to remain instead of five, for new grants.", levers: { settlementExtra: 5 } },
   { name: "Mandatory chemical suppression", note: "Mandatory treatment for serious sex offenders on release, staying in the ECHR.", levers: { chemCast: 2 } },

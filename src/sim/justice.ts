@@ -71,10 +71,11 @@ const avgOf = (f: "transport" | "env" | "housing") => REGIONS.reduce((s, r) => s
 
 export type JusticeKey = "sentAll" | "sentViolent" | "sentSexual" | "sentRobbery" | "sentWeapons" | "sentDrugs" | "sentTheft" | "sentFraud" | "sentOther"
   | "wholeLife" | "communityShift" | "upwHours" | "plLesser" | "plSerious" | "plPrivate" | "crewWork"
-  | "plStatute" | "sentStatute"; // the last two have no slider: laws set them (Penal Labour Act, Sentencing Act 2020 amendment)
+  | "deathPenalty" | "dpAppeals"
+  | "plStatute" | "sentStatute" | "dpStatute"; // the last two have no slider: laws set them (Penal Labour Act, Sentencing Act 2020 amendment)
 export type JusticeLevers = Record<JusticeKey, number> & { crews?: Record<string, number> };
 export const JUSTICE_ZERO: Record<JusticeKey, number> = { sentAll: 0, sentViolent: 0, sentSexual: 0, sentRobbery: 0, sentWeapons: 0, sentDrugs: 0, sentTheft: 0, sentFraud: 0, sentOther: 0,
-  wholeLife: 0, communityShift: 0, upwHours: 0, plLesser: 0, plSerious: 0, plPrivate: 0, crewWork: 0, plStatute: 0, sentStatute: 0 };
+  wholeLife: 0, communityShift: 0, upwHours: 0, plLesser: 0, plSerious: 0, plPrivate: 0, crewWork: 0, deathPenalty: 0, dpAppeals: 0, plStatute: 0, sentStatute: 0, dpStatute: 0 };
 
 const sentDef = (k: JusticeKey, label: string, help?: string): Def => ({ k, group: SENTENCING, label, unit: "%", min: -50, max: 300, step: 5, help });
 export const JUSTICE_LEVERS: Def[] = [
@@ -88,17 +89,19 @@ export const JUSTICE_LEVERS: Def[] = [
   sentDef("sentFraud", "Fraud and white-collar crime", "Fraud, bribery, money laundering, tax evasion and other financial crime. Few people are in prison for it (about 2% of sentenced prisoners), so even large increases add few prisoners. Deterrence may be stronger than for other crime because offenders plan, but the evidence is thin."),
   sentDef("sentOther", "Public order, motoring and other offences"),
   { k: "wholeLife", group: SENTENCING, label: "Whole-life terms", unit: "", min: 0, max: 2, step: 1, opts: ["As now (about 70 people on whole-life orders)", "Whole-life terms for all murders", "Whole life for all serious violent and sexual offences"], help: "Extra years only start when people would otherwise have been released, so whole-life terms for murder add no prisoners within ten years (minimum terms are about 20 years). Article 3 requires a real prospect of review (Vinter v UK, 2013; Hutchinson v UK, 2017)." },
+  { k: "deathPenalty", group: SENTENCING, label: "Death penalty", unit: "", min: 0, max: 3, step: 1, opts: ["Abolished (as now, since 1965 for murder and 1998 for all crimes)", "For murder of police or prison officers, and terrorist murder", "For all murder", "For murder, rape, child rape and terrorism"], help: "Needs an Act: repealing the 1965 Act alone does not bring the death penalty back (Interpretation Act 1978 s.16). Courts impose it in only some eligible cases, and appeals take years. Research finds no reliable evidence that it deters murder (US National Research Council, 2012); at least 4% of people sentenced to death in the US are likely innocent (Gross and others, 2014)." },
+  { k: "dpAppeals", group: SENTENCING, label: "Death penalty appeals", unit: "", min: 0, max: 1, step: 1, opts: ["Full appeals (about ten years before execution)", "Expedited appeals (about two years)"], help: "Faster appeals bring executions forward and cost less, but catch fewer wrongful convictions." },
   { k: "communityShift", group: PENAL, label: "Short prison terms replaced by community orders with unpaid work", unit: "%", min: 0, max: 100, step: 5, help: "Share of sentences under 12 months given as community orders with unpaid work instead. People on community orders reoffend less than similar people given short prison terms (MoJ, 2019)." },
-  { k: "upwHours", group: PENAL, label: "Unpaid work (community service) hours", unit: "%", min: -50, max: 200, step: 5, help: "Change in the hours of unpaid work ordered and done: about 4.6 million hours a year are credited now. Orders run from 40 to 300 hours (Sentencing Code Schedule 9); raising average hours above about 150% means raising the 300-hour cap." },
+  { k: "upwHours", group: PENAL, label: "Unpaid work (community service) hours", unit: "%", min: -50, max: 5000, step: 10, help: "Change in the hours of unpaid work ordered and done: about 4.6 million hours a year are credited now, so +100% doubles it. No upper limit in the game. Orders today run from 40 to 300 hours (Sentencing Code Schedule 9); averages much above +150% mean amending that cap, and probation needs supervisors for every extra hour." },
   { k: "plLesser", group: PENAL, label: "Penal labour for lesser offences", unit: "", min: 0, max: 3, step: 1, opts: ["As now: about a third of prisoners work", "Compulsory work inside prison (Prison Rules r.31)", "Outdoor labour crews under supervision", "Restrained (chain gang) outdoor crews"], help: "For prisoners serving time for drugs, theft, fraud and public order offences. Compulsory work and supervised outdoor crews are possible under today's Prison Rules. Restraining prisoners as a punishment is not: rule 49 forbids it, and it engages ECHR Article 3 and UN Mandela Rule 47." },
   { k: "plSerious", group: PENAL, label: "Penal labour for serious offences", unit: "", min: 0, max: 3, step: 1, opts: ["As now: about a third of prisoners work", "Compulsory work inside prison (Prison Rules r.31)", "Secure outdoor labour crews", "Restrained labour for the whole sentence, for life with whole-life terms"], help: "For prisoners serving time for violence, sexual offences, robbery and weapons. Secure crews need more guards per prisoner. Lifelong restrained labour needs an Act of Parliament and, while the UK stays in the ECHR, leads to Article 3 judgments in Strasbourg." },
   { k: "plPrivate", group: PENAL, label: "Who the labour works for", unit: "", min: 0, max: 1, step: 1, opts: ["Public works only", "Also hired out to private firms"], help: "ILO Forced Labour Convention 1930 Article 2(2)(c) allows prison labour only under public control and not hired to private firms (unless prisoners consent on near-market terms). Goods made with convict labour are barred from the US market (Tariff Act 1930 s.307), and may be from the EU's under its forced labour regulation from December 2027." },
   { k: "crewWork", group: PENAL, label: "What outdoor crews mostly do", unit: "", min: 0, max: 4, step: 1, opts: WORK.map((w) => w.label), help: "Value of the work depends on the skills it needs. Choose regions on the UK map or in the justice tab; by default crews work near where prisoners are held." },
 ];
 export const JUSTICE_KEYS = Object.keys(JUSTICE_ZERO) as JusticeKey[];
-export const HIDDEN_JUSTICE: JusticeKey[] = ["plStatute", "sentStatute"];
+export const HIDDEN_JUSTICE: JusticeKey[] = ["plStatute", "sentStatute", "dpStatute"];
 /** How a law's move of a hidden lever reads. */
-export const HIDDEN_LABEL: Record<string, string> = { plStatute: "gives restrained and lifelong penal labour a legal basis (clears the Prison Rules hurdle)", sentStatute: "Parliament sets sentence tariffs: changes reach courts within a year and are not capped by today's maxima" };
+export const HIDDEN_LABEL: Record<string, string> = { plStatute: "gives restrained and lifelong penal labour a legal basis (clears the Prison Rules hurdle)", dpStatute: "restores the death penalty for the crimes chosen with the death penalty lever", sentStatute: "Parliament sets sentence tariffs: changes reach courts within a year and are not capped by today's maxima" };
 
 // ---------- Parameters ----------
 const OMSQ = { source: "Ministry of Justice, Offender management statistics quarterly, July to September 2025: of prisoners serving immediate custodial sentences, 34% violence against the person, 23% sexual offences, 13% drug offences", url: "https://www.gov.uk/government/statistics/offender-management-statistics-quarterly-july-to-september-2025/offender-management-statistics-quarterly-july-to-september-2025" };
@@ -127,6 +130,19 @@ export const JUSTICE_PARAMS: Param[] = [
   p("jl_long_share", "Share of violent and sexual admissions with sentences of four years or more", 0.25, "×", "assumption"),
   p("jl_long_served", "Years such prisoners serve now", 5, "years", "assumption"),
   p("jl_murder_tariff", "Typical minimum term for murder", 20, "years", "assumption", { note: "Schedule 21 to the Sentencing Act 2020 sets starting points of 15, 25 and 30 years and whole life." }),
+  p("dp_murders", "Murder convictions a year", 400, "", "assumption", { note: "Roughly, from ONS Homicide in England and Wales and Ministry of Justice sentencing data.", url: "https://www.ons.gov.uk/peoplepopulationandcommunity/crimeandjustice/articles/homicideinenglandandwales/latest", step: 10 }),
+  p("dp_narrow", "Convictions a year for murder of police or prison officers or terrorist murder", 6, "", "assumption", { step: 1 }),
+  p("dp_wide", "Convictions a year for rape, child rape and terrorist offences (option 3)", 3000, "", "assumption", { note: "CPS figures put rape convictions at roughly 2,500 to 3,000 a year.", step: 50 }),
+  p("dp_impose", "Share of eligible murder cases given a death sentence", 0.25, "×", "assumption", { note: "Where it is available, juries and judges choose it in a minority of eligible cases." }),
+  p("dp_impose_wide", "Share of eligible non-murder cases given a death sentence", 0.05, "×", "assumption"),
+  p("dp_exec_share", "Share of death sentences carried out after appeals", 0.6, "×", "assumption", { note: "The rest are overturned or commuted. In the US, far fewer are carried out." }),
+  p("dp_lag_full", "Years from sentence to execution, full appeals", 10, "years", "assumption", { note: "In the US the average is about 20 years.", step: 1 }),
+  p("dp_lag_fast", "Years from sentence to execution, expedited appeals", 2, "years", "assumption", { step: 1 }),
+  p("dp_case_cost", "Extra cost of a capital case (trial and appeals)", 1.2, "£m", "assumption", { note: "US state studies find capital cases cost about $1 million to $3 million more than seeking life imprisonment." }),
+  p("dp_row_cost", "Extra cost a year of holding someone on death row", 60, "£k", "assumption"),
+  p("dp_error", "Share of people sentenced to death who are innocent", 0.04, "×", "research", { source: "Gross, O'Brien, Hu and Kennedy (2014), Rate of false conviction of criminal defendants who are sentenced to death, PNAS 111(20): at least 4.1%", url: "https://doi.org/10.1073/pnas.1306417111" }),
+  p("dp_error_fast", "Share of innocent people that expedited appeals fail to catch, against full appeals", 2, "×", "assumption", { step: 0.1 }),
+  p("dp_deter", "Murders prevented per execution", 0, "", "research", { source: "National Research Council (2012), Deterrence and the Death Penalty: studies to date are not informative about whether it raises or lowers homicide. Set above zero to test the claim.", url: "https://doi.org/10.17226/13363", step: 0.5 }),
   p("pl_work_now", "Share of sentenced prisoners in work today", 0.35, "×", "assumption", { note: "HM Inspectorate of Prisons reports most prisoners spend long periods locked in cells with little work." , url: "https://www.justiceinspectorates.gov.uk/hmiprisons/" }),
   p("pl_work_comp", "Share working when work is compulsory", 0.8, "×", "assumption", { note: "Limited by workshop places, health and segregation." }),
   p("pl_elig_lesser", "Lesser-offence prisoners safe to send out on crews", 0.6, "×", "assumption"),
@@ -163,7 +179,7 @@ export const JUSTICE_PARAMS: Param[] = [
 export const JUSTICE_PATH_KEYS = ["jlPopDelta", "jlCrimePct", "jlCrimePrevented", "jlCommunity", "jlUpwHours", "jlUpwValue",
   "plInside", "plCrew", "plCrewRestrained", "plHours", "plValue", "plCrewValue", "plAdditional", "plSaved", "plDisplacedJobs", "plRevenue",
   "plSupervisors", "plCostRun", "plCostLegal", "jlCostCommunity", "plEscapes", "plSupport", "plBlocked",
-  "plStatuteOn", "sentStatuteOn", "plChainsOn", "plLifeOn", "plPrivateOn", "plOutdoorOn", "wholeLifeOn", "sentAvgPct", "sentFraudPct"] as const;
+  "plStatuteOn", "sentStatuteOn", "plChainsOn", "plLifeOn", "plPrivateOn", "plOutdoorOn", "wholeLifeOn", "sentAvgPct", "sentFraudPct", "dpOn", "dpStatuteOn", "dpSentenced", "dpExecuted", "dpRow", "dpWrongful", "dpCost"] as const;
 export type JusticePaths = Record<(typeof JUSTICE_PATH_KEYS)[number], number[]>;
 export const emptyJusticePaths = (): JusticePaths => Object.fromEntries(JUSTICE_PATH_KEYS.map((k) => [k, [] as number[]])) as unknown as JusticePaths;
 
@@ -181,8 +197,8 @@ export const crewText = (crews?: Record<string, number>) => { if (!crews) return
 /** Need for a kind of work in a region: national average spending per head over the region's (above 1 = more need). */
 export const needOf = (code: string, work: number) => { const r = REGIONS.find((x) => x.code === code); const f = WORK[work]?.need ?? "transport"; return r ? avgOf(f) / r[f] : 1; };
 
-export type JState = { reoff: number[] };
-export const newJState = (): JState => ({ reoff: [] });
+export type JState = { reoff: number[]; dp: number[]; dpExecCum: number; dpWrongCum: number };
+export const newJState = (): JState => ({ reoff: [], dp: [], dpExecCum: 0, dpWrongCum: 0 });
 
 /**
  * One year of the justice model. `a` is 1 once the policy is on, `s` years since it started (−1 before);
@@ -211,6 +227,20 @@ export function justiceStep(X: JusticeLevers, P: ParamValues, a: number, s: numb
   const D = (id: OffenceId) => P[`jl_served_${id}`], admOf = (id: OffenceId) => (sentenced * P[`jl_share_${id}`]) / D(id);
   if (wl === 2 && k > 0) dPop += (admOf("violence") + admOf("sexual")) * P.jl_long_share * Math.max(0, k - P.jl_long_served);
   if (wl >= 1 && k > 0) dPop += 0.55 * Math.max(0, k - P.jl_murder_tariff); // about 550 murder sentences a year (thousands)
+
+  // ---- Death penalty ----
+  const dp = opt(v("deathPenalty")), dpStat = v("dpStatute") > 0.5 ? 1 : 0, fast = opt(v("dpAppeals"));
+  const inConv = echr < 3;
+  const sentencedDeath = dp && dpStat && a && s >= 1 ? (dp === 1 ? P.dp_narrow * P.dp_impose : dp === 2 ? P.dp_murders * P.dp_impose : P.dp_murders * P.dp_impose + P.dp_wide * P.dp_impose_wide) / 1000 : 0; // thousands a year, from a year after the Act
+  st.dp.push(sentencedDeath);
+  const lag = fast ? P.dp_lag_fast : P.dp_lag_full;
+  const ruleBlock = inConv ? 0.9 : 0; // Strasbourg Rule 39 measures stop most executions while the UK is in the Convention
+  const executed = st.dp.length > lag ? st.dp[st.dp.length - 1 - lag] * P.dp_exec_share * (1 - ruleBlock) : 0;
+  st.dpExecCum += executed;
+  const row = st.dp.reduce((x, y) => x + y, 0) - st.dpExecCum / Math.max(0.01, P.dp_exec_share) * 1; // awaiting execution or appeal (thousands)
+  const wrongful = executed * P.dp_error * (fast ? P.dp_error_fast : 1) * 0.5; // half of the innocent are caught on appeal under full appeals
+  st.dpWrongCum += wrongful;
+  dPop -= st.dpExecCum; // executed prisoners would otherwise have been serving life
 
   // ---- Community orders instead of short prison terms; unpaid work ----
   const shift = v("communityShift") / 100 * ramp(s, 1);
@@ -266,6 +296,7 @@ export function justiceStep(X: JusticeLevers, P: ParamValues, a: number, s: numb
   if (life && !plStat) disputes++;
   if (priv) disputes++;
   if (avg * 100 > P.jl_cap_pct * 0.9 && !sentStat) disputes++;
+  if (dp && (!dpStat || inConv)) disputes++;
   const comp = inEchr && s >= 3 ? restrained * P.pl_comp / 1000 : 0; // Strasbourg judgments take about three years
   const legal = disputes * P.pl_legal_cost / 1000 + comp;
 
@@ -278,11 +309,11 @@ export function justiceStep(X: JusticeLevers, P: ParamValues, a: number, s: numb
   dPop += lagged * P.jl_reoff_custody * 2; // custody years accumulate over about two years
 
   // ---- Crime ----
-  const prevented = dPop * P.jl_incap; // thousands of offences
+  const prevented = dPop * P.jl_incap + executed * P.dp_deter; // thousands of offences
   const crimePct = -deterPct - (prevented / (P.jl_crime_total * 1000)) * 100;
 
   // ---- Public reaction (0 to 100, 50 = no change): a game mechanic, not polling ----
-  const support = Math.max(0, Math.min(100, 50 + Math.max(-10, Math.min(12, avg * 25)) + (les >= 1 || ser >= 1 ? 8 : 0) + (outdoor ? 4 : 0) - (chains ? 6 : 0) - (life ? 4 : 0) - (priv ? 8 : 0) - shift * 5 + (v("sentFraud") > 0 ? 3 : 0) + Math.min(4, v("upwHours") / 25)));
+  const support = Math.max(0, Math.min(100, 50 + Math.max(-10, Math.min(12, avg * 25)) + (les >= 1 || ser >= 1 ? 8 : 0) + (outdoor ? 4 : 0) - (chains ? 6 : 0) - (life ? 4 : 0) - (priv ? 8 : 0) - shift * 5 + (v("sentFraud") > 0 ? 3 : 0) + Math.min(4, v("upwHours") / 25) + (dp ? [0, 3, 1, -2][dp] : 0)));
 
   const push = (key: keyof JusticePaths, x: number) => out[key].push(x);
   push("jlPopDelta", dPop); push("jlCrimePct", crimePct); push("jlCrimePrevented", prevented); push("jlCommunity", community);
@@ -294,10 +325,12 @@ export function justiceStep(X: JusticeLevers, P: ParamValues, a: number, s: numb
   push("plEscapes", (L1.crew - L1.restrained + (S1.crew + restrained) / 3) * P.pl_escape);
   push("plSupport", support); push("plBlocked", disputes);
   push("plStatuteOn", plStat); push("sentStatuteOn", sentStat); push("plChainsOn", chains); push("plLifeOn", life); push("plPrivateOn", priv); push("plOutdoorOn", outdoor);
+  push("dpOn", dp); push("dpStatuteOn", dpStat); push("dpSentenced", sentencedDeath * 1000); push("dpExecuted", st.dpExecCum * 1000); push("dpRow", Math.max(0, row) * 1000);
+  push("dpWrongful", st.dpWrongCum * 1000); push("dpCost", (sentencedDeath * 1000 * P.dp_case_cost + Math.max(0, row) * P.dp_row_cost) / 1000);
   push("wholeLifeOn", wl); push("sentAvgPct", avg * 100); push("sentFraudPct", Math.min(cap, (1 + v("sentAll") / 100) * (1 + v("sentFraud") / 100) - 1) * courts * 100);
 
-  const risk = (chains ? (plStat ? 1 : 2.5) + (inEchr ? 1.5 : 0.5) : 0) + (life ? (inEchr ? 1.5 : 0.5) : 0) + (priv ? 1 : 0) + (wl === 2 && inEchr ? 0.5 : 0) + (avg * 100 > P.jl_cap_pct * 0.9 && !sentStat ? 1 : 0);
-  const diplo = (chains ? (inEchr ? 2 : 1.5) : 0) + (life ? 1 : 0) + (priv ? 1.5 : 0);
+  const risk = (chains ? (plStat ? 1 : 2.5) + (inEchr ? 1.5 : 0.5) : 0) + (life ? (inEchr ? 1.5 : 0.5) : 0) + (priv ? 1 : 0) + (wl === 2 && inEchr ? 0.5 : 0) + (avg * 100 > P.jl_cap_pct * 0.9 && !sentStat ? 1 : 0) + (dp ? (inConv ? 3 : 1) : 0);
+  const diplo = (chains ? (inEchr ? 2 : 1.5) : 0) + (life ? 1 : 0) + (priv ? 1.5 : 0) + (dp ? (dp === 3 ? 3.5 : 2.5) : 0);
   return { dPop, dLabour: -displacedJobs * (1 - P.pl_reabsorb), risk, diplo };
 }
 
@@ -309,6 +342,7 @@ export function justiceSpend(S: JusticePaths, SB: JusticePaths, price: (t: numbe
     { id: "plRun", label: "Penal labour: supervision, transport, security, camps, workshops and prisoner pay", v: d("plCostRun") },
     { id: "plLegal", label: "Penal labour and sentencing: litigation and Strasbourg awards", v: d("plCostLegal") },
     { id: "plSaved", label: "Public works done by penal labour instead of paid contractors", v: d("plSaved", -1) },
+    { id: "dpCost", label: "Death penalty: capital trials, appeals and death row", v: d("dpCost") },
     { id: "jlCommunity", label: "Community orders and unpaid work supervision", v: d("jlCostCommunity") },
     { id: "plDisplaced", label: "Benefits for workers displaced by penal labour", v: S.plDisplacedJobs.map((x, t) => (x - SB.plDisplacedJobs[t]) * (1 - P.pl_reabsorb) * P.inactive_benefit / 1000 * price(t)) },
   ];
@@ -342,6 +376,17 @@ export function justiceEvents(S: JusticePaths, SB: JusticePaths, years: string[]
     const esc = S.plEscapes[Math.min(n - 1, tOut + 1)];
     if (esc >= 20) ev.push({ t: Math.min(n - 1, tOut + 1), tone: "bad", area: "Justice", text: `About ${Math.round(esc)} prisoners abscond from crews a year. Each case is national news; ministers come under pressure to tighten eligibility.` });
   }
+  const tDp = first((t) => S.dpOn[t] - SB.dpOn[t] > 0.5);
+  if (tDp >= 0) {
+    if (S.dpStatuteOn[tDp] < 0.5) ev.push({ t: tDp, tone: "info", area: "Justice", text: "The death penalty cannot be imposed without an Act: the Murder (Abolition of Death Penalty) Act 1965 and the Crime and Disorder Act 1998 s.36 abolished it, and repealing them does not revive it. Pass the Capital Punishment Act template." });
+    else {
+      ev.push({ t: tDp, tone: "bad", area: "Diplomacy", text: `The UK restores the death penalty. ${Math.round(echr[tDp]) < 3 ? "Inside the ECHR this breaches Protocols 6 and 13, which allow no exceptions; Strasbourg's Rule 39 measures halt executions." : "Outside the ECHR, Protocols 6 and 13 no longer bind it, but the Second Optional Protocol to the ICCPR (ratified 1999) has no withdrawal clause, and the UN Human Rights Committee holds it cannot be denounced."} Every Council of Europe state has abolished it; continued membership would be in doubt.` });
+      ev.push({ t: tDp, tone: "bad", area: "Security", text: "EU states and most others refuse to extradite suspects facing a possible death sentence without assurances (EU Charter Article 19(2); Soering v UK, 1989). Cross-border cases, including terrorism, become harder to bring to trial." });
+      const tE = first((t) => S.dpExecuted[t] - SB.dpExecuted[t] >= 1);
+      if (tE >= 0) ev.push({ t: tE, tone: "info", area: "Justice", text: "The first execution in Britain since 1964. Each one is followed by appeals for clemency, protests and foreign condemnation. Past wrongful executions (Timothy Evans, Derek Bentley) were part of why Parliament abolished it." });
+      else ev.push({ t: Math.min(n - 1, tDp + 1), tone: "info", area: "Justice", text: "Death sentences are passed, but with full appeals nobody is executed for years; people wait on death row at extra cost." });
+    }
+  }
   const tWl = first((t) => S.wholeLifeOn[t] - SB.wholeLifeOn[t] > 0.5);
   if (tWl >= 0) ev.push({ t: tWl, tone: "info", area: "Justice", text: "Whole-life terms widen. They add no prisoners within ten years, because the extra years start after current minimum terms end, but they commit future governments to thousands more places and the cost of caring for old prisoners." });
   const tFraud = first((t) => S.sentFraudPct[t] - SB.sentFraudPct[t] >= 50);
@@ -359,4 +404,6 @@ export const justiceScores = (S: JusticePaths, SB: JusticePaths, T: number): Sc[
   { area: "Justice", label: "Prisoners in work (inside and on crews)", unit: "k", base: SB.plInside[T] + SB.plCrew[T], scen: S.plInside[T] + S.plCrew[T], higherIsBetter: null },
   { area: "Justice", label: "Value of prison and community labour a year", unit: "£bn", base: SB.plValue[T] + SB.jlUpwValue[T], scen: S.plValue[T] + S.jlUpwValue[T], higherIsBetter: true },
   { area: "Justice", label: "Paid jobs displaced by penal labour", unit: "k", base: SB.plDisplacedJobs[T], scen: S.plDisplacedJobs[T], higherIsBetter: false },
+  { area: "Justice", label: "Executions (cumulative)", unit: "", base: SB.dpExecuted[T], scen: S.dpExecuted[T], higherIsBetter: null },
+  { area: "Justice", label: "Innocent people executed (expected, cumulative)", unit: "", base: SB.dpWrongful[T], scen: S.dpWrongful[T], higherIsBetter: false },
 ];

@@ -83,7 +83,7 @@ export default function Sandbox() {
   if (!B || !base) return <Loading />;
   const g = games.find((x) => x.id === id);
   const save = (x: Game) => setGames((gs) => [{ ...x, updated: new Date().toISOString() }, ...gs.filter((y) => y.id !== x.id)]);
-  if (!g) return <Start games={games} open={setId} create={(name, world) => { const x: Game = { id: Math.random().toString(36).slice(2, 10), name, created: new Date().toISOString(), updated: "", t: 0, turns: [], world, seed: Math.floor(Math.random() * 1e9), shocks: {}, news: [], done: false }; save(x); setId(x.id); }}
+  if (!g) return <Start games={games} open={setId} create={(name, world) => { const x: Game = { id: Math.random().toString(36).slice(2, 10), name, created: new Date().toISOString(), updated: "", echrV: 1, t: 0, turns: [], world, seed: Math.floor(Math.random() * 1e9), shocks: {}, news: [], done: false }; save(x); setId(x.id); }}
     remove={(i) => setGames((gs) => gs.filter((x) => x.id !== i))} importGame={(x) => { save(x); setId(x.id); }} />;
   return <Play key={`${g.id}-${g.t}-${g.done}-${g.turns.length}-${g.rev ?? 0}`} g={g} B={B} P={P} base={base} fd={fd!} save={save} patch={(p) => setGames((gs) => gs.map((y) => y.id === g.id ? { ...y, ...p, updated: new Date().toISOString() } : y))} quit={() => setId(null)} />;
 }

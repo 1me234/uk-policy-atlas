@@ -56,6 +56,19 @@ export function JusticePanel({ R, t, L, P, years, setCrews, openLaw, setLever }:
     </div>
     <div className="muted" style={{ fontSize: 12 }}>Crews work at about {fmt.pct(P.pl_crew_prod * 100, 0)} of a paid labourer's output ({fmt.pct(P.pl_crew_prod * P.pl_chain_prod * 100, 0)} when restrained). Running costs cover officers, transport, tools, security, camps for crews sent away from where they are held, workshops and prisoner pay; the state saves what it would have paid contractors for work the crews do instead.</div>
 
+    {(Math.round(L.deathPenalty ?? 0) > 0 || at(S.dpExecuted, T) > 0) && <>
+      <H>Death penalty, {years[t]}</H>
+      <div className="kv">
+        <div>In force</div><div>{at(S.dpStatuteOn) > 0.5 ? (at(S.dpOn) > 0.5 ? "Yes, by Act" : "Act in force; lever off") : "No: needs the Capital Punishment Act"}</div>
+        <div>Death sentences a year</div><div>{fmt.n(at(S.dpSentenced))} <span className="muted">({years[T]}: {fmt.n(at(S.dpSentenced, T))})</span></div>
+        <div>Awaiting execution or appeal</div><div>{fmt.n(at(S.dpRow))}</div>
+        <div>Executed so far</div><div><b>{fmt.n(at(S.dpExecuted))}</b> <span className="muted">(by {years[T]}: {fmt.n(at(S.dpExecuted, T))})</span></div>
+        <div>Expected innocent people executed</div><div style={{ color: at(S.dpWrongful, T) > 0 ? "var(--red)" : undefined }}>{fmt.n(at(S.dpWrongful), 1)} <span className="muted">(by {years[T]}: {fmt.n(at(S.dpWrongful, T), 1)}; at {fmt.pct(P.dp_error * 100, 1)} of those sentenced{Math.round(L.dpAppeals ?? 0) ? `, ×${P.dp_error_fast} with expedited appeals` : ""}, half caught on appeal)</span></div>
+        <div>Extra cost</div><div>{fmt.gbp(at(S.dpCost), "bn")} a year <span className="muted">(capital trials and appeals, and death row)</span></div>
+      </div>
+      <div className="muted" style={{ fontSize: 12 }}>Executions wait {Math.round(L.dpAppeals ?? 0) ? P.dp_lag_fast : P.dp_lag_full} years for appeals; {fmt.pct(P.dp_exec_share * 100, 0)} of sentences are carried out. Deterrence is set to {fmt.n(P.dp_deter, 1)} murders prevented per execution (the research finds no reliable effect; change it in the simulator's parameters).</div>
+    </>}
+
     <H>Legal hurdles</H>
     {hurdles.map((h) => <div key={h.id} className="card" style={{ padding: "7px 10px", marginBottom: 6, borderLeft: `3px solid ${h.status === "blocking" ? "var(--red)" : h.status === "cleared" ? "var(--green)" : "var(--line, #ccc)"}` }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><b>{h.title}</b><span className="pill">{{ blocking: "In the way", cleared: "Cleared", idle: "Not engaged", info: "Note" }[h.status]}</span></div>
@@ -109,8 +122,11 @@ export function hurdleList(R: Result, t: number, L: Levers, P: ParamValues): Hur
     { id: "sc", title: "Sentencing Council guidelines and statutory maxima", status: !sentChange ? "idle" : sentStat ? "cleared" : maxRaw > P.jl_cap_pct ? "blocking" : "info",
       text: sentStat ? "Parliament now sets tariffs and maxima: changes take effect within a year and are not capped." : `Courts must follow the Council's guidelines (Sentencing Act 2020 s.59), so changes phase in over ${P.jl_guideline_years} years. Average sentences can rise by up to ${P.jl_cap_pct}% within today's maximum penalties${maxRaw > P.jl_cap_pct ? `; your largest setting (+${Math.round(maxRaw)}%) is capped` : ""}.`,
       fix: [{ label: "Amend the Sentencing Act 2020", act: "Sentencing Act 2020" }] },
-    { id: "upw", title: "Unpaid work: 40 to 300 hours an order", status: (L.upwHours ?? 0) > 150 ? "blocking" : "idle",
-      text: "Schedule 9 of the Sentencing Code caps unpaid work at 300 hours. Going beyond about +150% on today's average needs the cap raised.", fix: [{ label: "Amend the Sentencing Act 2020", act: "Sentencing Act 2020" }] },
+    { id: "upw", title: "Unpaid work: 40 to 300 hours an order", status: (L.upwHours ?? 0) > 150 ? "info" : "idle",
+      text: "Schedule 9 of the Sentencing Code caps an order at 300 hours. The game lets you go as far as you like; in law, averages beyond about +150% need the cap raised (an amendment to the Sentencing Act 2020).", fix: [{ label: "Amend the Sentencing Act 2020", act: "Sentencing Act 2020" }] },
+    { id: "dp", title: "Death penalty: abolished by statute and treaty", status: !Math.round(L.deathPenalty ?? 0) ? "idle" : at(S.dpStatuteOn) > 0.5 ? (inE ? "blocking" : "cleared") : "blocking",
+      text: at(S.dpStatuteOn) < 0.5 ? "The Murder (Abolition of Death Penalty) Act 1965 and the Crime and Disorder Act 1998 s.36 abolished it, and repealing them does not revive it (Interpretation Act 1978 s.16). Courts cannot pass a death sentence until an Act restores it." : inE ? "The Act is in force, but inside the ECHR Protocols 6 and 13 forbid it with no exceptions, and Strasbourg's Rule 39 interim measures halt nearly all executions." : "Restored by Act. Outside the ECHR, Protocols 6 and 13 no longer bind the UK; the ICCPR Second Optional Protocol (ratified 1999) has no withdrawal clause, so the UN treats it as a continuing breach, with no binding enforcement.",
+      fix: at(S.dpStatuteOn) < 0.5 ? [{ label: "Enact the Capital Punishment Act", act: "Capital Punishment Act" }] : inE ? [{ label: "Leave the ECHR (sets the Convention lever)", lever: { k: "echr", v: 3 } }] : undefined },
     { id: "cap", title: "Prison places", status: at(S.prisonPop) > at(S.prisonCap) ? "blocking" : "idle",
       text: `${fmt.n(at(S.prisonPop) * 1000)} prisoners for ${fmt.n(at(S.prisonCap) * 1000)} places. Each new place costs about £${P.cost_per_place}m and takes three years to build; each prisoner costs about £${P.prison_cost}k a year.`,
       fix: [{ label: "Build prisons (+£2bn a year)", lever: { k: "prisonCapital", v: Math.max(2, L.prisonCapital ?? 0) } }] },
