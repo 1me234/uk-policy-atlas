@@ -9,6 +9,7 @@ import type { Turn } from "./campaign";
 import type { LawChange } from "../law/statute";
 import { FnData, MogOp, mogTurns } from "./mog";
 import { Response, responseTurns } from "./crises";
+import type { Mission } from "../plan/missions";
 
 export type News = { t: number; tone: Event["tone"]; text: string };
 export type Game = {
@@ -25,6 +26,7 @@ export type Game = {
   saves?: SavePoint[]; // save points inside this game, newest first
   rev?: number; // bumped when a save point is loaded, so the screen reloads
   draftAt?: string; // when the draft was last autosaved
+  missions?: Mission[]; // the targets this government set itself (src/plan/missions.ts)
 };
 export type SavePoint = { id: string; label: string; at: string; state: Omit<Game, "saves"> };
 

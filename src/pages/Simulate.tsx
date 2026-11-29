@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { FreeRange } from "../sim/FreeRange";
 import { CartesianGrid, Legend, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmt, useData } from "../lib";
 import { Card, Loading, Page, Seg, Source } from "../ui";
@@ -13,6 +14,8 @@ import { simulateSchedule } from "../sim/campaign";
 import { MogPanel } from "../mog/MogUI";
 import { InDepth } from "../econ/InDepth";
 import { FinanceUI } from "../econ/FinanceUI";
+import { PlanTab } from "../plan/PlanUI";
+import { Mission, PRESET_MISSIONS } from "../plan/missions";
 import { ImpactBreakdown } from "../law/Impact";
 import { GroupEffects, LawImpact, PopulationTable, usePopulation } from "../law/Impact";
 
@@ -37,7 +40,7 @@ export default function Simulate() {
   const [L, setL] = useState<Levers>({ ...ZERO, ...(init?.levers ?? {}) });
   const [over, setOver] = useState<Partial<ParamValues>>(init?.params ?? {});
   const [yr, setYr] = useState(YEARS.indexOf(RULE_YEAR));
-  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "econ" | "fin" | "depts" | "params">("overview");
+  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "econ" | "fin" | "depts" | "plan" | "params">("overview");
   const [open, setOpen] = useState<Record<string, boolean>>({ Tax: true });
   const [saved, setSaved] = useState<Scenario[]>(readSaved);
   const [copied, setCopied] = useState(false);
@@ -52,10 +55,12 @@ export default function Simulate() {
   const [mog, setMogRaw] = useState<MogOp[]>(() => { try { return JSON.parse(localStorage.getItem("atlas-mog") || "[]"); } catch { return []; } });
   const setMog = (f: (o: MogOp[]) => MogOp[]) => setMogRaw((o) => { const n = f(o); try { localStorage.setItem("atlas-mog", JSON.stringify(n)); } catch {} return n; });
   const fd = useMemo(() => d ? fnData(d[1], d[4]) : null, [d]);
-  const runOps = (ops: MogOp[]) => { if (!B) return null; const tn = gameTurns([{ t: L.start, levers: L }], { mog: ops }, fd); return book.length && LE ? runWithLaws(B, tn, P, book, LE.E, LE.find) : ops.length ? simulateSchedule(B, tn, P) : simulate(B, L, P); };
+  const runOps = (ops: MogOp[], PP: ParamValues = P) => { if (!B) return null; const tn = gameTurns([{ t: L.start, levers: L }], { mog: ops }, fd); return book.length && LE ? runWithLaws(B, tn, PP, book, LE.E, LE.find) : ops.length ? simulateSchedule(B, tn, PP) : simulate(B, L, PP); };
   const R = useMemo(() => runOps(mog), [B, L, P, book, LE, mog, fd]);
   const pop = usePopulation();
   const base = useMemo(() => B && simulate(B, ZERO, P), [B, P]);
+  const [missions, setMissionsRaw] = useState<Mission[]>(() => { try { return JSON.parse(localStorage.getItem("atlas-missions") || "null") ?? PRESET_MISSIONS.slice(0, 4); } catch { return PRESET_MISSIONS.slice(0, 4); } });
+  const setMissions = (m: Mission[]) => { setMissionsRaw(m); try { localStorage.setItem("atlas-missions", JSON.stringify(m)); } catch {} };
   if (!B || !R) return <Loading />;
   const impactOf: ImpactFn = (c) => LE ? <LawImpact key={JSON.stringify([c, book, L])} B={B} pop={pop?.uk} t={Math.max(c.t, L.start)}
     run={(bk, bump) => runWithLaws(B, [{ t: L.start, levers: bump ? { ...L, [bump.k]: (L[bump.k] as number) + bump.v } : L }], P, bk, LE.E, LE.find)}
@@ -87,7 +92,7 @@ export default function Simulate() {
           {head && <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, [g]: !o[g] }))} aria-expanded={!!open[g]}><span>{open[g] ? "▾" : "▸"} {g}</span>{n > 0 && <span className="pill">{n}</span>}</button>}
           {open[g] && <div className={`lever ${L[l.k] ? "on" : ""}`} title={l.help}>
             <div className="lever-head"><span>{l.label}</span><span className="lever-v">{leverText(l, L[l.k])}</span></div>
-            <input type="range" min={bnd(l).min} max={bnd(l).max} step={l.step} value={L[l.k]} onChange={(e) => set(l.k, +e.target.value)} onDoubleClick={() => set(l.k, 0)} aria-label={l.label} />
+            {l.opts ? <input type="range" min={l.min} max={l.max} step={1} value={L[l.k]} onChange={(e) => set(l.k, +e.target.value)} onDoubleClick={() => set(l.k, 0)} aria-label={l.label} /> : <FreeRange min={bnd(l).min} max={bnd(l).max} step={l.step} value={L[l.k]} onChange={(v) => set(l.k, v)} onReset={() => set(l.k, 0)} label={l.label} />}
             {l.help && <div className="muted lever-help">{l.help}</div>}
           </div>}
         </React.Fragment>; })}
@@ -102,13 +107,14 @@ export default function Simulate() {
         <Headline R={R} B={B} yr={yr} />
         {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} impact={impactOf} /></Card>}
         <div className="controls" style={{ marginTop: 14 }}>
-          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["fin", "Taxes, the Bank and housing"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
+          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["plan", "Delivery, missions and uncertainty"], ["fin", "Taxes, the Bank and housing"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
           {(tab === "system") && <label className="muted" style={{ marginLeft: "auto" }}>Year <select value={yr} onChange={(e) => setYr(+e.target.value)}>{YEARS.map((y, i) => <option key={y} value={i}>{y}{i > LAST_FORECAST ? " (extrapolated)" : ""}</option>)}</select></label>}
         </div>
         {tab === "overview" && <Overview R={R} />}
         {tab === "system" && <SystemMap R={R} B={B} t={yr} L={L} />}
         {tab === "charts" && <Charts R={R} B={B} />}
         {tab === "channels" && <Channels R={R} />}
+        {tab === "plan" && base && <PlanTab R={R} R0={base} P={P} run={(PP) => [runOps(mog, PP)!, simulate(B, ZERO, PP)]} missions={missions} setMissions={setMissions} sig={JSON.stringify([L, over, book, mog])} />}
         {tab === "params" && <Params P={P} over={over} setOver={setOver} />}
         {tab === "depts" && fd && <Card title="Machinery of government" sub={`Changes take effect in ${YEARS[L.start]}, the year your policy starts. Saved in this browser.`}><MogPanel ops={mog} setOps={setMog} t={L.start} fd={fd}
           impact={(w, wo) => <div className="card" style={{ padding: "8px 10px" }}><ImpactBreakdown B={B} R1={runOps(w)!} R0={runOps(wo)!} t={L.start} compact /></div>} /></Card>}
