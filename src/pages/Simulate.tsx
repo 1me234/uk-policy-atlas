@@ -10,6 +10,7 @@ import { fnData, MogOp } from "../sim/mog";
 import { gameTurns } from "../sim/game";
 import { simulateSchedule } from "../sim/campaign";
 import { MogPanel } from "../mog/MogUI";
+import { InDepth } from "../econ/InDepth";
 import { ImpactBreakdown } from "../law/Impact";
 import { GroupEffects, LawImpact, PopulationTable, usePopulation } from "../law/Impact";
 
@@ -34,7 +35,7 @@ export default function Simulate() {
   const [L, setL] = useState<Levers>({ ...ZERO, ...(init?.levers ?? {}) });
   const [over, setOver] = useState<Partial<ParamValues>>(init?.params ?? {});
   const [yr, setYr] = useState(YEARS.indexOf(RULE_YEAR));
-  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "depts" | "params">("overview");
+  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "econ" | "depts" | "params">("overview");
   const [open, setOpen] = useState<Record<string, boolean>>({ Tax: true });
   const [saved, setSaved] = useState<Scenario[]>(readSaved);
   const [copied, setCopied] = useState(false);
@@ -97,7 +98,7 @@ export default function Simulate() {
         <Headline R={R} B={B} yr={yr} />
         {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} impact={impactOf} /></Card>}
         <div className="controls" style={{ marginTop: 14 }}>
-          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
+          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
           {(tab === "system") && <label className="muted" style={{ marginLeft: "auto" }}>Year <select value={yr} onChange={(e) => setYr(+e.target.value)}>{YEARS.map((y, i) => <option key={y} value={i}>{y}{i > LAST_FORECAST ? " (extrapolated)" : ""}</option>)}</select></label>}
         </div>
         {tab === "overview" && <Overview R={R} />}
@@ -107,6 +108,7 @@ export default function Simulate() {
         {tab === "params" && <Params P={P} over={over} setOver={setOver} />}
         {tab === "depts" && fd && <Card title="Machinery of government" sub={`Changes take effect in ${YEARS[L.start]}, the year your policy starts. Saved in this browser.`}><MogPanel ops={mog} setOps={setMog} t={L.start} fd={fd}
           impact={(w, wo) => <div className="card" style={{ padding: "8px 10px" }}><ImpactBreakdown B={B} R1={runOps(w)!} R0={runOps(wo)!} t={L.start} compact /></div>} /></Card>}
+        {tab === "econ" && base && <InDepth R={R} R0={base} P={P} y={yr} setY={setYr} />}
         {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Who this plan affects" sub={`In ${YEARS[yr]}, against the baseline. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base!} y={yr} pop={pop.uk} /></Card>
           <Card title="Population" sub="Mid-2025 estimates by nation and English region, with age structure."><PopulationTable pop={pop} R={R} y={yr} /></Card>
@@ -115,7 +117,7 @@ export default function Simulate() {
         <Card title="What this model is, and is not" style={{ marginTop: 14 }}>
           <div className="prose muted" style={{ fontSize: 13 }}>
             <p>This is a transparent, small, linear model in the spirit of the OBR's own costings, built so you can see every step and argue with every number. Each run works through four stages. First, services and people: waiting lists, hospital beds, teachers, police, prisons, homes, temporary accommodation, poverty and the number of people in work. Second, money: tax, spending by programme, Barnett consequentials for the devolved governments, and the cost or saving that follows from the first stage. Third, the economy. Fourth, feedback into borrowing and debt. Tax yields come from HMRC's ready reckoner, which already includes behavioural responses, and are only valid for changes of a few points. Demand effects use the OBR's multipliers and fade as monetary policy responds. Public investment adds to potential output using the OBR's estimate. Any change in output then feeds back into borrowing through automatic stabilisers, and extra debt carries interest.</p>
-            <p>The model does not include: distributional effects, changes in the inflation or Bank Rate path, migration, tax-specific supply effects (for example, corporation tax on business investment), how departments really spend extra money, or what the devolved governments do with their Barnett money. Most service links (beds freed by social care, teachers kept by pay, people moved into work, homes built per pound) are stated assumptions rather than official elasticities, so read them as directions and orders of magnitude, and change them in Parameters. Years after {YEARS[LAST_FORECAST]} extend the OBR forecast at constant shares of GDP and are shaded in the charts.</p>
+            <p>On top of that core, the model now traces how firms and workers react to particular taxes (employer NICs by small and large firms, hours worked under taxes on earnings, and business investment and FDI under corporation tax), how inflation and Bank Rate respond and feed back into demand, debt interest and household mortgages, who gains and loses by income decile and household type, how much of each budget change departments actually spend, and how the devolved governments use Barnett money. See the Firms, prices and households tab; each response can be switched off or recalibrated in Parameters. Migration enters through the net migration lever and, once the migration section lands, through visas by route and sector. Still left out: second-round incidence (who ultimately bears a tax as wages and prices adjust beyond the stated shares), sector-by-sector business responses, regional effects, and devolved governments' own tax choices. Most service links (beds freed by social care, teachers kept by pay, people moved into work, homes built per pound) are stated assumptions rather than official elasticities, so read them as directions and orders of magnitude, and change them in Parameters. Years after {YEARS[LAST_FORECAST]} extend the OBR forecast at constant shares of GDP and are shaded in the charts.</p>
           </div>
           <Source s={B.sources} />
         </Card>

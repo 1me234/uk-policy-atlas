@@ -1,7 +1,9 @@
 // Parameters of the UK system model. Every value is editable in the app.
 // kind: "official" = published by a UK public body; "research" = peer-reviewed or institute estimate;
 // "assumption" = a modelling choice made here, stated so it can be challenged and changed.
+import { MACRO_PARAMS } from "./macro";
 import { VISA_PARAMS } from "./migration";
+
 export type ParamKind = "official" | "research" | "assumption";
 export type Param = { id: string; group: string; label: string; value: number; unit: string; kind: ParamKind; source?: string; url?: string; note?: string; min?: number; max?: number; step?: number };
 
@@ -164,6 +166,7 @@ export const PARAMS: Param[] = [
   // Projects and defence
   { id: "cancel_cost", group: "Major projects", label: "One-off cost of cancelling, as years of annual spend", value: 0.5, unit: "years", kind: "assumption", note: "Contract break costs, write-offs and demobilisation. HS2 Phase 2 cancellation wrote off over £2bn of sunk spending.", step: 0.1 },
   { id: "defence_base_pct", group: "Defence", label: "Defence spending, baseline", value: 2.5, unit: "% GDP", kind: "official", source: "UK government commitment: 2.5% of GDP by 2027 (2.6% including intelligence); NATO target of 3.5% core by 2035", url: "https://www.gov.uk/government/publications/the-strategic-defence-review-2025-making-britain-safer-secure-at-home-strong-abroad", step: 0.1 },
+  ...MACRO_PARAMS,
   ...VISA_PARAMS,
 ];
 
