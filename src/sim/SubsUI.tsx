@@ -1,4 +1,5 @@
 // Spending in detail: the lever panel that breaks each budget into subsections, and the outcomes table.
+import { FreeRange } from "./FreeRange";
 import React, { useState } from "react";
 import type { Baseline, Levers, Result } from "./engine";
 import { YEARS } from "./engine";
@@ -59,7 +60,7 @@ function SubRow({ s, v, was, spread, set }: { s: Sub; v: number; was?: number; s
   const pct = s.base ? ` (${v > 0 ? "+" : ""}${((v / s.base) * 100).toFixed(0)}%)` : "";
   return <div className={`lever ${changed ? "on" : ""}`}>
     <div className="lever-head"><span>{s.label}</span><span className="lever-v">{v ? bn(v, dp(v)) + pct : `£${s.base.toFixed(s.base < 1 ? 2 : 1)}bn`}{was != null && v !== was && <span className="muted"> (was {bn(was, dp(was))})</span>}</span></div>
-    <input type="range" min={mn} max={mx} step={subStep(s)} value={v} onChange={(e) => set(+e.target.value)} onDoubleClick={() => set(was ?? 0)} aria-label={s.label} />
+    <FreeRange min={mn} max={mx} step={subStep(s)} value={v} onChange={set} onReset={() => set(was ?? 0)} label={s.label} floor={mn} />
     <div className="muted lever-help">
       {drives(s).length ? <>Drives: {drives(s).join(", ")}.</> : <>Buys nothing the model tracks{s.note ? "" : "."}</>}
       {spread ? <> Spread from the whole budget: {bn(spread, 2)}.</> : null}
