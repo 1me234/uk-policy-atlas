@@ -3,7 +3,10 @@ import { Area, Bar, CartesianGrid, ComposedChart, Legend, ResponsiveContainer, T
 import { fmt, useData } from "../lib";
 import { Card, Drawer, Loading, Page, Seg, Source, Stat, Table } from "../ui";
 import { useBook, useLawEffects, statusAt } from "../law/statute";
-import { DemocracyMeter, LawChanges, LawEditor, NewLaw, StatusPill } from "../law/LawUI";
+import { DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw, StatusPill } from "../law/LawUI";
+import { LawImpact, useSimCore } from "../law/Impact";
+import { runWithLaws, withChange } from "../law/statute";
+import { LEVERS, ZERO } from "../sim/engine";
 
 type Act = { u?: string | null; t: string; y: number; n: number | string; d: string | null; s: string; a: string[] };
 type Landmark = { t: string; area: string; era: string; context: string; did: string; effects: string; links?: string[]; sim?: string[] };
@@ -35,6 +38,11 @@ export default function Laws() {
   const LE = useLawEffects();
   const [book, setBook] = useBook();
   const [sel, setSel] = useState<string | null>(null);
+  const core = useSimCore(!!sel || tab === "book");
+  // Impacts here are of the law alone, on today's plans (no other policy changes)
+  const impactOf: ImpactFn | undefined = core && LE ? (c, inBook) => <LawImpact key={JSON.stringify([c, book])} B={core.B} t={c.t}
+    run={(bk, bump) => runWithLaws(core.B, [{ t: 0, levers: { ...ZERO, start: 0, ...(bump ? { [bump.k]: bump.v } : {}) } }], core.P, bk, LE.E, LE.find)}
+    with={inBook ? book : withChange(book, c)} without={inBook ? book.filter((x) => x !== c) : book} current={() => 0} bound={(k) => { const l = LEVERS.find((x) => x.k === k)!; return { min: l.min, max: l.max }; }} /> : undefined;
   if (!D || !LE) return <Loading />;
   const { L, acts, landmarks, bills } = D;
   const st = (t: string) => statusAt(t, book, 99, LE.find(t));
@@ -87,10 +95,10 @@ export default function Laws() {
     </Card>}
     {tab === "book" && <div className="grid g2" style={{ alignItems: "start" }}><Card title="My statute book" sub="Acts you have repealed, amended, restored or passed, and from which year. These changes apply in the policy simulator, and any powers they grant widen its sliders. Sandbox games keep their own statute book, changed year by year inside the game.">
       <DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} />
-      <LawChanges book={book} E={LE.E} find={LE.find} setBook={setBook} />
+      <LawChanges book={book} E={LE.E} find={LE.find} setBook={setBook} impact={impactOf} />
       <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>{LE.E.note}</p>
     </Card>
-    <Card title="Pass a new Act" sub="Write your own law and set what it does in the model: lever moves, and powers that let levers go further than normal. Or start from a template Act."><NewLaw E={LE.E} book={book} setBook={setBook} onTemplate={setSel} /></Card></div>}
-    {sel && <Drawer onClose={() => setSel(null)}><LawEditor key={sel + book.length} title={sel} url={selAct ? actUrl(selAct) : undefined} E={LE.E} fx={LE.find(sel)} book={book} setBook={setBook} /></Drawer>}
+    <Card title="Pass a new Act" sub="Write your own law and set what it does in the model: lever moves, and powers that let levers go further than normal. Or start from a template Act."><NewLaw E={LE.E} book={book} setBook={setBook} onTemplate={setSel} impact={impactOf} /></Card></div>}
+    {sel && <Drawer onClose={() => setSel(null)}><LawEditor key={sel + book.length} title={sel} url={selAct ? actUrl(selAct) : undefined} E={LE.E} fx={LE.find(sel)} book={book} setBook={setBook} impact={impactOf} /></Drawer>}
   </Page>;
 }

@@ -6,8 +6,9 @@ import { simulateSchedule, Turn } from "../sim/campaign";
 import { defaultParams, ParamValues } from "../sim/params";
 import { Charts, ProjectPicker } from "./Simulate";
 import { actUrl, useActs } from "./Laws";
-import { ACTION_LABEL, boundsAt, democracyAt, effectOf, LawChange, runWithLaws, useLawEffects } from "../law/statute";
-import { ActSearch, DemocracyMeter, LawChanges, LawEditor, NewLaw } from "../law/LawUI";
+import { ACTION_LABEL, boundsAt, democracyAt, effectOf, LawChange, runWithLaws, useLawEffects, withChange } from "../law/statute";
+import { GroupEffects, LawImpact, PopulationTable, usePopulation } from "../law/Impact";
+import { ActSearch, DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw } from "../law/LawUI";
 
 // ---------- Saved games ----------
 type News = { t: number; tone: Event["tone"]; text: string };
@@ -20,7 +21,14 @@ export type Game = {
   news: News[]; done: boolean;
   draft?: Levers; // an undone budget, offered back as the starting point
   laws?: LawChange[]; // this game's own statute book: Acts repealed, amended or restored, by year
+  saves?: SavePoint[]; // save points inside this game, newest first
+  rev?: number; // bumped when a save point is loaded, so the screen reloads
+  draftAt?: string; // when the unenacted budget was last autosaved
 };
+type SavePoint = { id: string; label: string; at: string; state: Omit<Game, "saves"> };
+const MAX_SAVES = 30;
+const newId = () => Math.random().toString(36).slice(2, 10);
+const download = (name: string, data: unknown) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" })); a.download = `${name.replace(/\W+/g, "-")}.json`; a.click(); };
 const LS = "atlas-campaigns";
 const readGames = (): Game[] => { try { return JSON.parse(localStorage.getItem(LS) || "[]"); } catch { return []; } };
 const SHOCK_KEYS: NumKey[] = ["demandShock", "giltShock", "netMigration"];
@@ -83,7 +91,7 @@ export default function Sandbox() {
   const save = (x: Game) => setGames((gs) => [{ ...x, updated: new Date().toISOString() }, ...gs.filter((y) => y.id !== x.id)]);
   if (!g) return <Start games={games} open={setId} create={(name, world) => { const x: Game = { id: Math.random().toString(36).slice(2, 10), name, created: new Date().toISOString(), updated: "", t: 0, turns: [], world, seed: Math.floor(Math.random() * 1e9), shocks: {}, news: [], done: false }; save(x); setId(x.id); }}
     remove={(i) => setGames((gs) => gs.filter((x) => x.id !== i))} importGame={(x) => { save(x); setId(x.id); }} />;
-  return <Play key={`${g.id}-${g.t}-${g.done}-${g.turns.length}`} g={g} B={B} P={P} base={base} save={save} quit={() => setId(null)} />;
+  return <Play key={`${g.id}-${g.t}-${g.done}-${g.turns.length}-${g.rev ?? 0}`} g={g} B={B} P={P} base={base} save={save} patch={(p) => setGames((gs) => gs.map((y) => y.id === g.id ? { ...y, ...p, updated: new Date().toISOString() } : y))} quit={() => setId(null)} />;
 }
 
 function Start({ games, open, create, remove, importGame }: { games: Game[]; open: (id: string) => void; create: (name: string, world: boolean) => void; remove: (id: string) => void; importGame: (g: Game) => void }) {
@@ -98,10 +106,10 @@ function Start({ games, open, create, remove, importGame }: { games: Game[]; ope
           <button className="seg on" onClick={() => create(name.trim() || "My government", world)}>Take office in {YEARS[0]}</button>
         </div>
       </Card>
-      <Card title="Saved games" sub="Games save in this browser after every move. Export one to keep it or move it to another device.">
+      <Card title="Saved games" sub="Games save in this browser as you play, including a budget you haven't enacted yet. Make save points inside a game to go back to, or export it to a file. Export one to keep it or move it to another device.">
         {games.length === 0 ? <div className="muted">No saved games yet.</div> : <table><tbody>{games.map((x) => <tr key={x.id}>
-          <td><a href="#/sandbox" onClick={(e) => { e.preventDefault(); open(x.id); }}><b>{x.name}</b></a><div className="muted" style={{ fontSize: 12 }}>{x.done ? "Finished" : `Deciding ${YEARS[x.t]}`} · {x.turns.length} budget{x.turns.length === 1 ? "" : "s"}{x.world ? " · world events" : ""}</div></td>
-          <td className="n"><button className="seg" onClick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(x, null, 1)], { type: "application/json" })); a.download = `${x.name.replace(/\W+/g, "-")}.json`; a.click(); }}>Export</button>{" "}
+          <td><a href="#/sandbox" onClick={(e) => { e.preventDefault(); open(x.id); }}><b>{x.name}</b></a><div className="muted" style={{ fontSize: 12 }}>{x.done ? "Finished" : `Deciding ${YEARS[x.t]}`} · {x.turns.length} budget{x.turns.length === 1 ? "" : "s"}{x.world ? " · world events" : ""}{x.saves?.length ? ` · ${x.saves.length} save point${x.saves.length === 1 ? "" : "s"}` : ""}{x.draft ? " · unfinished budget saved" : ""}{x.updated ? ` · saved ${new Date(x.updated).toLocaleString()}` : ""}</div></td>
+          <td className="n"><button className="seg" onClick={() => download(x.name, x)}>Export</button>{" "}
             <button className="seg" onClick={() => { if (confirm(`Delete “${x.name}”?`)) remove(x.id); }}>Delete</button></td></tr>)}</tbody></table>}
         <label className="muted" style={{ display: "block", marginTop: 10, fontSize: 12.5 }}>Import a game <input type="file" accept=".json,application/json" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const x = JSON.parse(await f.text()) as Game; if (Array.isArray(x.turns) && typeof x.t === "number") importGame({ ...x, id: Math.random().toString(36).slice(2, 10) }); } catch { alert("That file is not a saved game."); } }} /></label>
       </Card>
@@ -115,12 +123,21 @@ function Start({ games, open, create, remove, importGame }: { games: Game[]; ope
   </Page>;
 }
 
-function Play({ g, B, P, base, save, quit }: { g: Game; B: Baseline; P: ParamValues; base: Result; save: (g: Game) => void; quit: () => void }) {
+function Play({ g, B, P, base, save, patch, quit }: { g: Game; B: Baseline; P: ParamValues; base: Result; save: (g: Game) => void; patch: (p: Partial<Game>) => void; quit: () => void }) {
   const t = g.done ? YEARS.length - 1 : g.t;
   const prev = inForce(g, t);
   const shocks = g.world ? g.shocks[t] ?? {} : {};
   const [draft, setDraft] = useState<Levers>(() => playerLevers(g.done ? { ...ZERO, ...g.turns.at(-1)?.levers } : g.draft ?? prev));
-  const [tab, setTab] = useState<"state" | "charts" | "record">("state");
+  const [tab, setTab] = useState<"state" | "charts" | "people" | "record" | "saves">("state");
+  const pop = usePopulation();
+  // Autosave the budget being drafted, a second after the last change, so nothing is lost mid-year
+  useEffect(() => {
+    if (g.done) return;
+    const same = JSON.stringify(playerLevers(g.draft ?? prev)) === JSON.stringify(playerLevers(draft));
+    if (same) return;
+    const h = setTimeout(() => patch({ draft: playerLevers(draft), draftAt: new Date().toISOString() }), 800);
+    return () => clearTimeout(h);
+  }, [draft]);
   const done = g.done;
   const [open, setOpen] = useState<Record<string, boolean>>({ Tax: true });
   const turnsBefore = g.turns.filter((x) => x.t < t);
@@ -139,6 +156,15 @@ function Play({ g, B, P, base, save, quit }: { g: Game; B: Baseline; P: ParamVal
   const myActs = useMemo(() => [...new Set([...(LE?.E.acts.filter((a) => a.new).map((a) => a.title) ?? []), ...laws.filter((c) => c.action === "enact").map((c) => c.act)])], [laws, LE]);
   const changes = [...describe(prev, levers(draft), B, g.world), ...(LE ? lawsNow.map((c) => `${ACTION_LABEL[c.action]}: ${c.act}${c.action === "amend" ? ` (${effectOf(c, LE.E, LE.find(c.act)).label})` : ""}`) : [])];
   const set = (k: keyof Levers, v: number) => setDraft((x) => ({ ...x, [k]: v }));
+  const turnsNow = [...turnsBefore, { t, levers: levers(draft) }];
+  const savePoint = (label: string) => { const { saves, ...state } = { ...g, draft: playerLevers(draft) }; save({ ...g, draft: playerLevers(draft), saves: [{ id: newId(), label: label.trim() || `${YEARS[t]}, ${new Date().toLocaleString()}`, at: new Date().toISOString(), state }, ...(saves ?? [])].slice(0, MAX_SAVES) }); };
+  const loadPoint = (sp: SavePoint) => save({ ...sp.state, id: g.id, name: g.name, saves: g.saves, rev: (g.rev ?? 0) + 1 });
+  const saveCopy = (label: string) => { const { saves, ...state } = { ...g, draft: playerLevers(draft) }; save({ ...state, id: newId(), name: label.trim() || `${g.name} (copy, ${YEARS[t]})`, created: new Date().toISOString(), saves: [] }); };
+  // Each law's effect: the same plan with and without it, and what it would take to pay for it
+  const impactOf: ImpactFn = (c, inBook) => <LawImpact key={JSON.stringify([c, laws, draft])} B={B} pop={pop?.uk} t={t}
+    run={(book, bump) => run(bump ? turnsNow.map((x) => x.t === t ? { ...x, levers: { ...x.levers, [bump.k]: (x.levers[bump.k] as number) + bump.v } } : x) : turnsNow, book)}
+    with={inBook ? laws : withChange(laws, c)} without={inBook ? laws.filter((x) => x !== c) : laws} current={(k) => draft[k] as number} bound={(k) => bnd(LEVERS.find((l) => l.k === k)!)}
+    apply={g.done ? undefined : (k, v) => set(k, (draft[k] as number) + v)} />;
 
   const enact = () => {
     const turns = [...turnsBefore, { t, levers: levers(draft), note: changes.length ? undefined : "No change" }];
@@ -159,7 +185,7 @@ function Play({ g, B, P, base, save, quit }: { g: Game; B: Baseline; P: ParamVal
   const pastEv = events.filter((e) => e.t < t || (g.done && e.t <= t)), thisEv = g.done ? [] : events.filter((e) => e.t === t), futureEv = g.done ? [] : events.filter((e) => e.t > t);
 
   return <Page title={g.name} lede={g.done ? <>Your ten years are over. Here is the country you leave behind, against the path it was on when you took office.</> : <>Year {t + 1} of {YEARS.length}: set the budget and programme for <b>{YEARS[t]}</b>, then enact it. Everything you changed before stays in force until you change it again.</>}
-    right={<div className="controls" style={{ margin: 0 }}><button className="seg" onClick={quit}>Saved games</button>{g.turns.length > 0 && <button className="seg" onClick={undo}>Undo last budget</button>}</div>}>
+    right={<div className="controls" style={{ margin: 0 }}><span className="muted" style={{ fontSize: 12 }} title="Saved in this browser">{g.draftAt && g.draft ? `Draft autosaved ${new Date(g.draftAt).toLocaleTimeString()}` : `Saved ${g.updated ? new Date(g.updated).toLocaleTimeString() : ""}`}</span><button className="seg" onClick={() => { savePoint(""); setTab("saves"); }}>Save point</button><button className="seg" onClick={quit}>Saved games</button>{g.turns.length > 0 && <button className="seg" onClick={undo}>Undo last budget</button>}</div>}>
     <div className="yearbar">{YEARS.map((y, i) => <span key={y} className={i < t || g.done ? "done" : i === t ? "on" : ""} title={y}>{y.slice(2)}</span>)}</div>
     <div className="sim">
       {!g.done ? <aside className="card sim-levers">
@@ -183,8 +209,8 @@ function Play({ g, B, P, base, save, quit }: { g: Game; B: Baseline; P: ParamVal
           <ActSearch acts={actsD.acts} onPick={setLawSel} extra={myActs} />
           {["Equality Act 2010", "Human Rights Act 1998", "Climate Change Act 2008", "Bank of England Act 1998"].map((x) => <button key={x} className="seg" style={{ fontSize: 11.5, padding: "2px 7px", margin: "4px 4px 0 0" }} onClick={() => setLawSel(x)}>{x}</button>)}
           <button className="lever-group" style={{ marginTop: 6 }} onClick={() => setOpen((o) => ({ ...o, newlaw: !o.newlaw }))} aria-expanded={!!open.newlaw}><span>{open.newlaw ? "▾" : "▸"} Pass a new Act</span></button>
-          {open.newlaw && <NewLaw E={LE.E} book={laws} setBook={setLaws} fixedYear={t} onTemplate={setLawSel} />}
-          {laws.length > 0 && <div style={{ marginTop: 8 }}><LawChanges book={laws} E={LE.E} find={LE.find} setBook={setLaws} editable={(c) => c.t === t} /></div>}
+          {open.newlaw && <NewLaw E={LE.E} book={laws} setBook={setLaws} fixedYear={t} onTemplate={setLawSel} impact={impactOf} />}
+          {laws.length > 0 && <div style={{ marginTop: 8 }}><LawChanges book={laws} E={LE.E} find={LE.find} setBook={setLaws} editable={(c) => c.t === t} impact={impactOf} /></div>}
         </div>}
         <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Levers are levels relative to today's plans, not changes on last year. Double-click a slider to put it back where it was last year.{g.world ? " Shocks are set by world events, not by you." : ""}</div>
       </aside> : <aside className="card sim-levers"><b>Final verdict</b><Verdict R={R} /><button className="seg" style={{ marginTop: 10 }} onClick={undo}>Go back a year</button></aside>}
@@ -195,7 +221,7 @@ function Play({ g, B, P, base, save, quit }: { g: Game; B: Baseline; P: ParamVal
           <ul style={{ margin: "0 0 8px", paddingLeft: 18, fontSize: 13 }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
           <Impact R={R} S={Rstay} />
         </Card>}
-        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["record", `Record of government (${g.turns.length})`]]} /></div>
+        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
         {tab === "state" && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Scorecard" sub={done ? "Where you leave the country, against the path it was on." : `Now (${YEARS[t]}) and at the end of the term if policy stays as set, against the path the country was on.`}>
             <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">{YEARS[t]}</th>{!done && <th className="n">{YEARS.at(-1)}</th>}</tr></thead><tbody>
@@ -214,9 +240,14 @@ function Play({ g, B, P, base, save, quit }: { g: Game; B: Baseline; P: ParamVal
         </div>}
         {tab === "charts" && <Charts R={R} B={B} now={t} />}
         {tab === "record" && <Record g={g} B={B} />}
+        {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
+          <Card title="Who your plan affects" sub={`Your whole programme in ${YEARS[t]}, against the path the country was on. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base} y={t} pop={pop.uk} /></Card>
+          <Card title="Population" sub="Mid-2025 estimates by nation and English region, with age structure."><PopulationTable pop={pop} R={R} y={t} /></Card>
+        </div>}
+        {tab === "saves" && <Saves g={g} t={t} savePoint={savePoint} loadPoint={loadPoint} saveCopy={saveCopy} remove={(id) => save({ ...g, saves: (g.saves ?? []).filter((x) => x.id !== id) })} />}
       </div>
     </div>
-    {lawSel && LE && <Drawer onClose={() => setLawSel(null)}><LawEditor key={lawSel + laws.length} title={lawSel} url={(() => { const a = actsD?.acts.find((x) => x.t === lawSel); return a ? actUrl(a) : undefined; })()} E={LE.E} fx={LE.find(lawSel)} book={laws} setBook={setLaws} fixedYear={t} onDone={() => setLawSel(null)} /></Drawer>}
+    {lawSel && LE && <Drawer onClose={() => setLawSel(null)}><LawEditor key={lawSel + laws.length} title={lawSel} url={(() => { const a = actsD?.acts.find((x) => x.t === lawSel); return a ? actUrl(a) : undefined; })()} E={LE.E} fx={LE.find(lawSel)} book={laws} setBook={setLaws} fixedYear={t} onDone={() => setLawSel(null)} impact={impactOf} /></Drawer>}
   </Page>;
 }
 
@@ -279,3 +310,28 @@ function Record({ g, B }: { g: Game; B: Baseline }) {
       </div>; })}</div>
   </Card>;
 }
+
+function Saves({ g, t, savePoint, loadPoint, saveCopy, remove }: { g: Game; t: number; savePoint: (label: string) => void; loadPoint: (s: SavePoint) => void; saveCopy: (label: string) => void; remove: (id: string) => void }) {
+  const [label, setLabel] = useState("");
+  const saves = g.saves ?? [];
+  return <div className="grid g2" style={{ alignItems: "start" }}>
+    <Card title="Save points" sub="A snapshot of the game as it is now, including the budget you are drafting and this year's laws. Load one to go back to it; your other save points stay.">
+      <div className="controls" style={{ margin: "0 0 8px", flexWrap: "nowrap" }}><input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={`Name, e.g. Before the ${YEARS[t]} tax rise`} style={{ flex: 1 }} />
+        <button className="seg on" onClick={() => { savePoint(label); setLabel(""); }}>Save point</button></div>
+      {saves.length === 0 ? <div className="muted" style={{ fontSize: 13 }}>No save points yet.</div> : <table><tbody>{saves.map((s) => <tr key={s.id}>
+        <td><b>{s.label}</b><div className="muted" style={{ fontSize: 12 }}>{s.state.done ? "Finished" : `Deciding ${YEARS[s.state.t]}`} · {s.state.turns.length} budgets · {(s.state.laws ?? []).length} law changes · {new Date(s.at).toLocaleString()}</div></td>
+        <td className="n" style={{ whiteSpace: "nowrap" }}><button className="seg" onClick={() => { if (confirm(`Load “${s.label}”? The game goes back to that point. Make a save point first if you want to keep where you are now.`)) loadPoint(s); }}>Load</button>{" "}
+          <button className="seg" onClick={() => download(`${g.name} ${s.label}`, { ...s.state, id: newId(), name: `${g.name}: ${s.label}`, saves: [] })}>Export</button>{" "}
+          <button className="hub-x" title="Delete" onClick={() => remove(s.id)}>×</button></td></tr>)}</tbody></table>}
+      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Up to {MAX_SAVES} save points per game. The game itself also saves after every change.</div>
+    </Card>
+    <Card title="Copies and files" sub="Branch the game to try something else, or keep it as a file.">
+      <div className="controls" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+        <button className="seg" onClick={() => { saveCopy(""); alert("Saved a copy. Find it under Saved games."); }}>Save as a new game (a copy you can play separately)</button>
+        <button className="seg" onClick={() => download(g.name, g)}>Export this game, with its save points, to a file</button>
+      </div>
+      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Import a file from the Saved games screen. Files work in any browser.</div>
+    </Card>
+  </div>;
+}
+

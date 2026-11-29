@@ -68,8 +68,9 @@ function OwnEffects({ custom, setCustom, powers, setPowers }: { custom: LeverMov
 }
 
 /** Repeal, amend or restore one Act. `fixedYear` locks the year (campaigns change law in the year being played). */
-export function LawEditor({ title, url, E, fx, book, setBook, fixedYear, minYear = 0, onDone }: {
-  title: string; url?: string; E: LawEffects; fx?: ActEffects; book: LawChange[]; setBook: (f: (b: LawChange[]) => LawChange[]) => void; fixedYear?: number; minYear?: number; onDone?: () => void;
+export type ImpactFn = (c: LawChange, inBook: boolean) => React.ReactNode;
+export function LawEditor({ title, url, E, fx, book, setBook, fixedYear, minYear = 0, onDone, impact }: {
+  title: string; url?: string; E: LawEffects; fx?: ActEffects; book: LawChange[]; setBook: (f: (b: LawChange[]) => LawChange[]) => void; fixedYear?: number; minYear?: number; onDone?: () => void; impact?: ImpactFn;
 }) {
   const act = cleanTitle(title);
   const [t, setT] = useState(fixedYear ?? minYear);
@@ -119,13 +120,14 @@ export function LawEditor({ title, url, E, fx, book, setBook, fixedYear, minYear
     <div className="muted" style={{ fontSize: 12, margin: "8px 0 4px" }}>What follows{fx ? "" : " (this Act has no specific knock-ons in the atlas yet, so these are general)"}:</div>
     <KnockList knock={preview.knock} />
     <ModelEffects levers={preview.levers} powers={preview.powers} democracy={preview.democracy} />
+    {impact && <div style={{ marginTop: 10 }}><h4 style={{ margin: "0 0 2px" }}>What it does in the model, year by year</h4>{impact(draft, false)}</div>}
     {missing.length > 0 && <div className="flag" style={{ fontSize: 12.5 }}>The Lords would block this: first pass the {missing.join(" and the ")}{fixedYear == null ? ` in or before ${YEARS[t]}` : " in an earlier or this year"}.</div>}
     <button className="seg on" style={{ marginTop: 10 }} disabled={!canApply} onClick={() => { setBook((b) => withChange(b, draft)); onDone?.(); }}>{ACTION_LABEL[action]} {fixedYear == null ? `from ${YEARS[t]}` : "this year"}</button>
   </div>;
 }
 
 /** Write and pass a new Act of your own, or one of the atlas's template Acts. */
-export function NewLaw({ E, book, setBook, fixedYear, onDone, onTemplate }: { E: LawEffects; book: LawChange[]; setBook: (f: (b: LawChange[]) => LawChange[]) => void; fixedYear?: number; onDone?: () => void; onTemplate?: (title: string) => void }) {
+export function NewLaw({ E, book, setBook, fixedYear, onDone, onTemplate, impact }: { E: LawEffects; book: LawChange[]; setBook: (f: (b: LawChange[]) => LawChange[]) => void; fixedYear?: number; onDone?: () => void; onTemplate?: (title: string) => void; impact?: ImpactFn }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [t, setT] = useState(fixedYear ?? 0);
@@ -147,6 +149,7 @@ export function NewLaw({ E, book, setBook, fixedYear, onDone, onTemplate }: { E:
       <OwnEffects custom={custom} setCustom={setCustom} powers={powers} setPowers={setPowers} />
       {blocked && <div className="flag" style={{ fontSize: 12.5 }}>{FORBIDDEN_NOTE}</div>}
       <ModelEffects levers={preview.levers} powers={preview.powers} />
+      {impact && (custom.length > 0 || powers.length > 0) && impact(draft, false)}
       {taken && <div className="muted" style={{ fontSize: 12 }}>An Act with this title is already in your statute book; passing it again replaces its changes from that year.</div>}
       <button className="seg on" disabled={blocked || !title.trim()} onClick={() => { setBook((b) => withChange(b, draft)); setTitle(""); setText(""); setCustom([]); setPowers([]); onDone?.(); }}>Enact {fixedYear == null ? `from ${YEARS[t]}` : "this year"}</button>
     </div>
@@ -154,7 +157,7 @@ export function NewLaw({ E, book, setBook, fixedYear, onDone, onTemplate }: { E:
 }
 
 /** Every change in a book, with its knock-ons. */
-export function LawChanges({ book, E, find, setBook, upTo, editable = true }: { book: LawChange[]; E: LawEffects; find: (t: string) => ActEffects | undefined; setBook?: (f: (b: LawChange[]) => LawChange[]) => void; upTo?: number; editable?: boolean | ((c: LawChange) => boolean) }) {
+export function LawChanges({ book, E, find, setBook, upTo, editable = true, impact }: { book: LawChange[]; E: LawEffects; find: (t: string) => ActEffects | undefined; setBook?: (f: (b: LawChange[]) => LawChange[]) => void; upTo?: number; editable?: boolean | ((c: LawChange) => boolean); impact?: ImpactFn }) {
   const [open, setOpen] = useState<number | null>(null);
   const rows = useMemo(() => [...book].filter((c) => upTo == null || c.t <= upTo).sort((a, b) => a.t - b.t), [book, upTo]);
   if (!rows.length) return <div className="muted" style={{ fontSize: 13 }}>No laws changed.</div>;
@@ -164,7 +167,7 @@ export function LawChanges({ book, E, find, setBook, upTo, editable = true }: { 
         <button className="hub-f" onClick={() => setOpen(open === i ? null : i)} style={{ flex: 1 }}><span><b>{YEARS[c.t]}</b> · <span className={`pill law-${c.action}`}>{ACTION_LABEL[c.action]}</span> {c.act}{c.action === "amend" ? <span className="muted"> · {e.label}</span> : null}{e.powers.length > 0 && <span className="pill" style={{ marginLeft: 4 }}>powers</span>}</span><span className="muted">{open === i ? "▾" : "▸"}</span></button>
         {setBook && can && <button className="hub-x" title="Remove" onClick={() => setBook((b) => b.filter((x) => x !== c))}>×</button>}
       </div>
-      {open === i && <div style={{ padding: "4px 6px 8px" }}>{c.action === "enact" && c.text && <p style={{ fontSize: 13, margin: "0 0 6px" }}>{c.text}</p>}<KnockList knock={e.knock} /><ModelEffects levers={e.levers} powers={e.powers} democracy={e.democracy} muted /></div>}
+      {open === i && <div style={{ padding: "4px 6px 8px" }}>{c.action === "enact" && c.text && <p style={{ fontSize: 13, margin: "0 0 6px" }}>{c.text}</p>}<KnockList knock={e.knock} /><ModelEffects levers={e.levers} powers={e.powers} democracy={e.democracy} muted />{impact && impact(c, true)}</div>}
     </div>; })}</div>;
 }
 
