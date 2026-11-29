@@ -3,6 +3,7 @@ import { JusticePanel } from "../justice/JusticeUI";
 import { CartesianGrid, Legend, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmt, useData } from "../lib";
 import { Card, Loading, Page, Seg, Source } from "../ui";
+import { DetailOutcomes, nSubs, SubPicker } from "../sim/SubsUI";
 import { Baseline, buildBaseline, LAST_FORECAST, leverText, LEVERS, Levers, PRESETS, Result, RULE_YEAR, simulate, YEARS, ZERO } from "../sim/engine";
 import { defaultParams, PARAMS, ParamValues } from "../sim/params";
 import { boundsAt, runWithLaws, useBook, useLawEffects } from "../law/statute";
@@ -11,6 +12,7 @@ import { fnData, MogOp } from "../sim/mog";
 import { gameTurns } from "../sim/game";
 import { simulateSchedule } from "../sim/campaign";
 import { MogPanel } from "../mog/MogUI";
+import { InDepth } from "../econ/InDepth";
 import { ImpactBreakdown } from "../law/Impact";
 import { GroupEffects, LawImpact, PopulationTable, usePopulation } from "../law/Impact";
 
@@ -35,7 +37,7 @@ export default function Simulate() {
   const [L, setL] = useState<Levers>({ ...ZERO, ...(init?.levers ?? {}) });
   const [over, setOver] = useState<Partial<ParamValues>>(init?.params ?? {});
   const [yr, setYr] = useState(YEARS.indexOf(RULE_YEAR));
-  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "depts" | "justice" | "params">("overview");
+  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "econ" | "justice" | "depts" | "params">("overview");
   const [open, setOpen] = useState<Record<string, boolean>>({ Tax: true });
   const [saved, setSaved] = useState<Scenario[]>(readSaved);
   const [copied, setCopied] = useState(false);
@@ -91,6 +93,8 @@ export default function Simulate() {
         </React.Fragment>; })}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Major projects</span>{nProj > 0 && <span className="pill">{nProj}</span>}</button>
         {open.projects && <ProjectPicker B={B} L={L} setL={setL} />}
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, subs: !o.subs }))} aria-expanded={!!open.subs}><span>{open.subs ? "▾" : "▸"} Spending in detail</span>{nSubs(L) > 0 && <span className="pill">{nSubs(L)}</span>}</button>
+        {open.subs && <SubPicker B={B} L={L} setL={setL} />}
         <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Double-click a slider to reset it.</div>
       </aside>
 
@@ -98,7 +102,7 @@ export default function Simulate() {
         <Headline R={R} B={B} yr={yr} />
         {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} impact={impactOf} /></Card>}
         <div className="controls" style={{ marginTop: 14 }}>
-          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["justice", "Justice"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
+          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["justice", "Justice"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
           {(tab === "system") && <label className="muted" style={{ marginLeft: "auto" }}>Year <select value={yr} onChange={(e) => setYr(+e.target.value)}>{YEARS.map((y, i) => <option key={y} value={i}>{y}{i > LAST_FORECAST ? " (extrapolated)" : ""}</option>)}</select></label>}
         </div>
         {tab === "overview" && <Overview R={R} />}
@@ -110,15 +114,16 @@ export default function Simulate() {
           setCrews={(c) => setL((x) => ({ ...x, crews: c }))} setLever={(k, v) => setL((x) => ({ ...x, [k]: v }))} /></Card>}
         {tab === "depts" && fd && <Card title="Machinery of government" sub={`Changes take effect in ${YEARS[L.start]}, the year your policy starts. Saved in this browser.`}><MogPanel ops={mog} setOps={setMog} t={L.start} fd={fd}
           impact={(w, wo) => <div className="card" style={{ padding: "8px 10px" }}><ImpactBreakdown B={B} R1={runOps(w)!} R0={runOps(wo)!} t={L.start} compact /></div>} /></Card>}
+        {tab === "econ" && base && <InDepth R={R} R0={base} P={P} y={yr} setY={setYr} />}
         {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Who this plan affects" sub={`In ${YEARS[yr]}, against the baseline. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base!} y={yr} pop={pop.uk} /></Card>
           <Card title="Population" sub="Mid-2025 estimates by nation and English region, with age structure."><PopulationTable pop={pop} R={R} y={yr} /></Card>
         </div>}
-        {active.length === 0 && nProj === 0 && (tab === "system" || tab === "overview") && <div className="flag gap" style={{ marginTop: 12 }}>Move a lever on the left or load a preset to see a policy spread through the system. The baseline is the OBR forecast with no change in policy.</div>}
+        {active.length === 0 && nProj === 0 && !nSubs(L) && (tab === "system" || tab === "overview") && <div className="flag gap" style={{ marginTop: 12 }}>Move a lever on the left or load a preset to see a policy spread through the system. The baseline is the OBR forecast with no change in policy.</div>}
         <Card title="What this model is, and is not" style={{ marginTop: 14 }}>
           <div className="prose muted" style={{ fontSize: 13 }}>
             <p>This is a transparent, small, linear model in the spirit of the OBR's own costings, built so you can see every step and argue with every number. Each run works through four stages. First, services and people: waiting lists, hospital beds, teachers, police, prisons, homes, temporary accommodation, poverty and the number of people in work. Second, money: tax, spending by programme, Barnett consequentials for the devolved governments, and the cost or saving that follows from the first stage. Third, the economy. Fourth, feedback into borrowing and debt. Tax yields come from HMRC's ready reckoner, which already includes behavioural responses, and are only valid for changes of a few points. Demand effects use the OBR's multipliers and fade as monetary policy responds. Public investment adds to potential output using the OBR's estimate. Any change in output then feeds back into borrowing through automatic stabilisers, and extra debt carries interest.</p>
-            <p>The model does not include: distributional effects, changes in the inflation or Bank Rate path, migration, tax-specific supply effects (for example, corporation tax on business investment), how departments really spend extra money, or what the devolved governments do with their Barnett money. Most service links (beds freed by social care, teachers kept by pay, people moved into work, homes built per pound) are stated assumptions rather than official elasticities, so read them as directions and orders of magnitude, and change them in Parameters. Years after {YEARS[LAST_FORECAST]} extend the OBR forecast at constant shares of GDP and are shaded in the charts.</p>
+            <p>On top of that core, the model now traces how firms and workers react to particular taxes (employer NICs by small and large firms, hours worked under taxes on earnings, and business investment and FDI under corporation tax), how inflation and Bank Rate respond and feed back into demand, debt interest and household mortgages, who gains and loses by income decile and household type, how much of each budget change departments actually spend, and how the devolved governments use Barnett money. See the Firms, prices and households tab; each response can be switched off or recalibrated in Parameters. Migration enters through the net migration lever and, once the migration section lands, through visas by route and sector. Still left out: second-round incidence (who ultimately bears a tax as wages and prices adjust beyond the stated shares), sector-by-sector business responses, regional effects, and devolved governments' own tax choices. Most service links (beds freed by social care, teachers kept by pay, people moved into work, homes built per pound) are stated assumptions rather than official elasticities, so read them as directions and orders of magnitude, and change them in Parameters. Years after {YEARS[LAST_FORECAST]} extend the OBR forecast at constant shares of GDP and are shaded in the charts.</p>
           </div>
           <Source s={B.sources} />
         </Card>
@@ -164,12 +169,15 @@ function Overview({ R }: { R: Result }) {
   return <div className="grid g2" style={{ alignItems: "start" }}>
     <Card title={`Scorecard, ${YEARS.at(-1)}`} sub="Where the country ends up under this scenario, against the baseline with no change in policy. Green is better, red is worse.">
       <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">Scenario</th></tr></thead><tbody>
-        {R.scores.map((s) => { const d = s.scen - s.base, tiny = Math.abs(d) < Math.max(1e-3, Math.abs(s.base) * 1e-3); const good = s.higherIsBetter == null || tiny ? null : (d > 0) === s.higherIsBetter;
+        {R.scores.filter((s) => !s.detail).map((s) => { const d = s.scen - s.base, tiny = Math.abs(d) < Math.max(1e-3, Math.abs(s.base) * 1e-3); const good = s.higherIsBetter == null || tiny ? null : (d > 0) === s.higherIsBetter;
           const head = s.area !== area && (area = s.area);
           return <React.Fragment key={s.label}>{head && <tr><td colSpan={3} className="muted" style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".05em", paddingTop: 10 }}>{s.area}</td></tr>}
             <tr><td>{s.label}</td><td className="n muted">{s.unit.includes("vs baseline") ? "–" : fmtv(s.base, s.unit)}</td>
               <td className="n" style={{ fontWeight: 600, color: good == null ? undefined : good ? "var(--green)" : "var(--red)" }}>{s.unit.includes("vs baseline") ? `${sign(s.scen, s.unit.startsWith("%") ? 2 : 0)}${s.unit.startsWith("%") ? "%" : "k"}` : fmtv(s.scen, s.unit)}</td></tr></React.Fragment>; })}
       </tbody></table>
+    </Card>
+    <Card title={`Services in detail, ${YEARS.at(-1)}`} sub="What the money buys, outcome by outcome: only outcomes this scenario moves are shown. Money targeted at one subsection moves only the outcomes it drives. o = official baseline, r = research estimate, a = assumption.">
+      <DetailOutcomes R={R} />
     </Card>
     <Card title="What happens, year by year" sub="Thresholds this scenario crosses that the baseline does not, or avoids.">
       {R.events.length === 0 ? <div className="muted">Nothing crosses a threshold yet.</div> :
@@ -183,7 +191,7 @@ function Overview({ R }: { R: Result }) {
 // The system as a node graph: levers → services and people → money → economy → feedback → debt.
 function SystemMap({ R, B, t, L }: { R: Result; B: Baseline; t: number; L: Levers }) {
   const rec = R.dReceipts.reduce((s, c) => s + c.v[t], 0), sp = R.dSpend.reduce((s, c) => s + c.v[t], 0);
-  const cap = ["capital", "housing", "prisons", "projects"].reduce((s, id) => s + R.dSpend.find((c) => c.id === id)!.v[t], 0);
+  const cap = R.dSpend.filter((c) => ["capital", "housing", "prisons", "projects"].includes(c.id) || c.id.endsWith(":cap")).reduce((s, c) => s + c.v[t], 0);
   const S = R.S, SB = R.SB, dd = (a: number[], b: number[]) => a[t] - b[t];
   const tone = (d: number, better: boolean, eps = 1e-6) => Math.abs(d) < eps ? undefined : (d > 0) === better ? "good" as const : "bad" as const;
   const kfmt = (v: number) => `${sign(v, Math.abs(v) < 10 ? 1 : 0)}k`;

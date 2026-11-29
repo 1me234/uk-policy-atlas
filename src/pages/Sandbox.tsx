@@ -15,7 +15,10 @@ import { CrisisCards, MogPanel } from "../mog/MogUI";
 import { ImpactBreakdown } from "../law/Impact";
 import { JusticePanel } from "../justice/JusticeUI";
 import { crewText } from "../sim/justice";
+import { describeSubs, nSubs, SubPicker } from "../sim/SubsUI";
+import { METRIC } from "../sim/subs";
 import { ActSearch, DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw } from "../law/LawUI";
+import { InDepth } from "../econ/InDepth";
 
 // ---------- Saved games ----------
 const MAX_SAVES = 30;
@@ -63,6 +66,7 @@ function describe(prev: Levers, L: Levers, B: Baseline, world: boolean): string[
     const p = B.projects.find((x) => x.id === id), v = lp[id] ?? 0;
     out.push(`${p?.name ?? id}: ${v === -100 ? "cancelled" : v === 0 ? "back to plan" : `${v > 0 ? "+" : ""}${v}% of planned spend`}`);
   }
+  out.push(...describeSubs(prev, L));
   return out;
 }
 const fmtv = (v: number, u: string) => u === "" ? fmt.n(v) : u === "% GDP" ? `${v.toFixed(1)}%` : u === "£bn" ? `${v < 0 ? "−" : ""}£${Math.abs(v).toFixed(1)}bn` : u === "m" ? `${v.toFixed(2)}m` : u.includes("vs baseline") ? `${sign(v, u.startsWith("%") ? 2 : 0)}${u.startsWith("%") ? "%" : "k"}` : `${fmt.n(v, Math.abs(v) < 10 ? 1 : 0)}${u.startsWith("k") ? "k" : ""}`;
@@ -122,7 +126,8 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
   const prev = inForce(g, t);
   const shocks = g.world ? g.shocks[t] ?? {} : {};
   const [draft, setDraft] = useState<Levers>(() => playerLevers(g.done ? { ...ZERO, ...g.turns.at(-1)?.levers } : g.draft ?? prev));
-  const [tab, setTab] = useState<"state" | "charts" | "people" | "depts" | "justice" | "record" | "saves">("state");
+  const [ey, setEy] = useState(g.t);
+  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "depts" | "justice" | "record" | "saves">("state");
   const pop = usePopulation();
   // Autosave the budget being drafted, a second after the last change, so nothing is lost mid-year
   useEffect(() => {
@@ -211,6 +216,8 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           </React.Fragment>; })}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Major projects</span>{Object.keys(draft.projects ?? {}).length > 0 && <span className="pill">{Object.keys(draft.projects ?? {}).length}</span>}</button>
         {open.projects && <ProjectPicker B={B} L={draft} setL={setDraft} />}
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, subs: !o.subs }))} aria-expanded={!!open.subs}><span>{open.subs ? "▾" : "▸"} Spending in detail</span>{nSubs(draft) > 0 && <span className="pill">{nSubs(draft)}</span>}</button>
+        {open.subs && <SubPicker B={B} L={draft} setL={setDraft} prev={prev} />}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, laws: !o.laws }))} aria-expanded={!!open.laws}><span>{open.laws ? "▾" : "▸"} Laws and powers</span>{lawsNow.length > 0 && <span className="pill">{lawsNow.length}</span>}</button>
         {open.laws && LE && actsD && <div style={{ fontSize: 12.5 }}>
           <div className="muted" style={{ margin: "4px 0 6px" }}>Change any Act of Parliament from {YEARS[t]}, or pass a new one. Each change shows its legal, fiscal, diplomatic and social knock-ons. Laws can move any lever and grant powers that let levers go further than normal; you can give any change effects of your own.</div>
@@ -232,11 +239,12 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           <ul style={{ margin: "0 0 8px", paddingLeft: 18, fontSize: 13 }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
           <Impact R={R} S={Rstay} />
         </Card>}
-        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["depts", "Departments"], ["justice", "Justice and penal labour"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
+        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["depts", "Departments"], ["justice", "Justice and penal labour"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
         {tab === "state" && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Scorecard" sub={done ? "Where you leave the country, against the path it was on." : `Now (${YEARS[t]}) and at the end of the term if policy stays as set, against the path the country was on.`}>
             <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">{YEARS[t]}</th>{!done && <th className="n">{YEARS.at(-1)}</th>}</tr></thead><tbody>
               {R.scores.map((s, i) => { const n0 = now.scores[i]; const b1 = better(n0), b2 = better(s);
+                if (s.detail && b1 == null && b2 == null) return null; // outcomes of spending in detail show only when they move
                 const show = (x: Score, b: boolean | null) => <td className="n" style={{ fontWeight: 600, color: b == null ? undefined : b ? "var(--green)" : "var(--red)" }}>{fmtv(x.scen, x.unit)}</td>;
                 return <tr key={s.label}><td>{s.label.replace(/ \d{4}-\d\d$/, "")}</td><td className="n muted">{s.unit.includes("vs baseline") ? "–" : fmtv(n0.base, s.unit)}</td>{show(n0, b1)}{!done && show(s, b2)}</tr>; })}
             </tbody></table>
@@ -256,6 +264,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           openLaw={(title) => { setOpen((o) => ({ ...o, laws: true })); setLawSel(title); }} /></Card>}
         {tab === "depts" && <Card title={`Machinery of government, ${YEARS[t]}`}><MogPanel ops={mog} setOps={setMog} t={t} fd={fd} editable={!g.done}
           impact={(w, wo) => <MogImpact B={B} t={t} R1={runWith(turnsNow, laws, { mog: w, responses })} R0={runWith(turnsNow, laws, { mog: wo, responses })} />} /></Card>}
+        {tab === "econ" && <InDepth R={R} R0={base} P={P} y={ey} setY={setEy} />}
         {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Who your plan affects" sub={`Your whole programme in ${YEARS[t]}, against the path the country was on. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base} y={t} pop={pop.uk} /></Card>
           <Card title="Population" sub="Mid-2025 estimates by nation and English region, with age structure."><PopulationTable pop={pop} R={R} y={t} /></Card>
@@ -297,7 +306,12 @@ function Impact({ R, S }: { R: Result; S: Result }) {
     ["Homes built a year", R.S.homes[T] - S.S.homes[T], "k"], ["Spare prison places", (R.S.prisonCap[T] - R.S.prisonPop[T]) - (S.S.prisonCap[T] - S.S.prisonPop[T]), "k"], ["Council reserves", R.laReserves[T] - S.laReserves[T], "£bn"],
   ];
   const good = (l: string, v: number) => /Borrowing|Debt|waiting|poverty/.test(l) ? v < 0 : v > 0;
-  return <div className="grid g3" style={{ gap: 6 }}>{rows.filter(([, v]) => Math.abs(v) > 0.005).map(([l, v, u]) => <div key={l} style={{ fontSize: 12.5 }}><span className="muted">{l}</span><br /><b style={{ color: good(l, v) ? "var(--green)" : "var(--red)" }}>{sign(v, u === "k" ? 0 : u === "m" ? 2 : 1)}{u === "£bn" ? "bn" : ` ${u}`}</b></div>)}</div>;
+  // What the spending in detail buys: the outcomes this budget moves most, against carrying on as you are
+  const det = R.scores.map((s, i) => ({ s, d: s.scen - S.scores[i].scen })).filter(({ s, d }) => s.detail && Math.abs(d) > Math.max(1e-3, Math.abs(s.base) * 2e-3))
+    .sort((a, b) => Math.abs(b.d / (b.s.base || 1)) - Math.abs(a.d / (a.s.base || 1))).slice(0, 9);
+  return <><div className="grid g3" style={{ gap: 6 }}>{rows.filter(([, v]) => Math.abs(v) > 0.005).map(([l, v, u]) => <div key={l} style={{ fontSize: 12.5 }}><span className="muted">{l}</span><br /><b style={{ color: good(l, v) ? "var(--green)" : "var(--red)" }}>{sign(v, u === "k" ? 0 : u === "m" ? 2 : 1)}{u === "£bn" ? "bn" : ` ${u}`}</b></div>)}</div>
+    {det.length > 0 && <div className="grid g3" style={{ gap: 6, marginTop: 8 }}>{det.map(({ s, d }) => { const M = METRIC[s.detail!], g = s.higherIsBetter == null ? undefined : (d > 0) === s.higherIsBetter;
+      return <div key={s.detail} style={{ fontSize: 12.5 }}><span className="muted">{s.label}</span><br /><b style={{ color: g == null ? undefined : g ? "var(--green)" : "var(--red)" }}>{sign(d, M.dp ?? 0)}{s.unit && !s.unit.includes("vs") ? ` ${s.unit}` : s.unit.includes("vs") ? ` ${s.unit.replace(" vs baseline", "")}` : ""}</b></div>; })}</div>}</>;
 }
 
 function Verdict({ R }: { R: Result }) {
