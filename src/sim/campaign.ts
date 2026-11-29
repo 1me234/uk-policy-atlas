@@ -63,7 +63,7 @@ export function simulateSchedule(B: Baseline, turnsIn: Turn[], P: ParamValues, b
   R.psnb = idx.map((t) => B.psnb[t] + R.dPsnb[t]);
   R.psnd = idx.map((t) => B.psnd[t] + R.dPsnd[t]);
   R.psndPct = idx.map((t) => (R.psnd[t] / R.gdp[t]) * 100);
-  R.psnflPct = idx.map((t) => ((B.psnfl[t] + R.dPsnd[t]) / R.gdp[t]) * 100);
+  R.psnflPct = idx.map((t) => ((B.psnfl[t] + R.dPsnd[t] - (R.scAssetCum?.[t] ?? 0)) / R.gdp[t]) * 100);
   const A = assess(B, R);
   R.rules = A.rules; R.scores = A.scores;
 
