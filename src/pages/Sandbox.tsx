@@ -20,6 +20,8 @@ import { describeSubs, nSubs, SubPicker } from "../sim/SubsUI";
 import { METRIC } from "../sim/subs";
 import { ActSearch, DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw } from "../law/LawUI";
 import { InDepth } from "../econ/InDepth";
+import { AidPicker, describeStatecraft, OwnershipPicker, StatecraftPanel } from "../world/StatecraftUI";
+import { GEO_OPTS } from "../sim/world";
 import { PlanTab } from "../plan/PlanUI";
 
 // ---------- Saved games ----------
@@ -27,7 +29,7 @@ const MAX_SAVES = 30;
 const newId = () => Math.random().toString(36).slice(2, 10);
 const download = (name: string, data: unknown) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" })); a.download = `${name.replace(/\W+/g, "-")}.json`; a.click(); };
 export type { Game } from "../sim/game";
-const SHOCK_KEYS: NumKey[] = ["demandShock", "giltShock", "netMigration"];
+const SHOCK_KEYS: NumKey[] = ["demandShock", "giltShock", "netMigration", "geoShock"];
 
 // ---------- World events ----------
 // Illustrative game mechanics, not forecasts. Each year has a small chance of a recession, a boom, a migration swing
@@ -48,6 +50,10 @@ function rollWorld(g: Game, t: number, R: Result, B: Baseline, dem?: Dem): { sho
   const dm = dem?.score ?? 100, demRisk = dm < 40 ? 0.2 : dm < 65 ? 0.12 : dm < 85 ? 0.05 : 0;
   if (pg < 0.05 + (stressed ? 0.2 : 0) + demRisk) { const v = q(0.5 + 0.75 * b, 0.25); add("giltShock", v); news.push({ t, tone: "bad", text: `Gilt markets sell off: yields up ${v.toFixed(2)}pp${stressed ? ", after investors question the fiscal plan" : demRisk ? ", as investors price in political risk" : ""}. Debt interest climbs as debt is refinanced.` }); }
   if (pm < 0.1) { const v = q((a > 0.5 ? 1 : -1) * (50 + 100 * b), 10); add("netMigration", v); news.push({ t, tone: "info", text: `Net migration comes in ${Math.abs(v)}k a year ${v > 0 ? "above" : "below"} the OBR forecast, changing the labour force and demand for services.` }); }
+  // World crises (world.ts): a 6% chance a year of a new one; one under way ends with a 50% chance each year
+  const w1 = r(), w2 = r(), cur = Math.round((prev.geoShock as number) ?? 0);
+  if (cur && w1 < 0.5) { prev.geoShock = 0; news.push({ t, tone: "good", text: `The crisis eases: ${GEO_OPTS[cur].l.toLowerCase()} is over. Prices and trade start to recover.` }); }
+  else if (!cur && w1 < 0.06) { const k = 1 + Math.floor(w2 * (GEO_OPTS.length - 1)); prev.geoShock = k; news.push({ t, tone: "bad", text: `World crisis: ${GEO_OPTS[k].l}. Energy and oil prices jump and trade is disrupted. Your energy, defence and trade choices decide how hard it hits.` }); }
   if (dem && dem.band !== dem.prevBand) news.push({ t, tone: dm < 85 ? "bad" : "good", text: `Democracy monitors now rate the UK a "${dem.band}" (standing ${dm} of 100).${dm < 65 ? " Allies downgrade intelligence sharing and the Council of Europe opens proceedings." : ""}` });
   const c = r(), d = r();
   if (dm < 65 && c < 0.25) { add("demandShock", -0.5); news.push({ t, tone: "bad", text: "Mass protests and a wave of strikes against the government disrupt the economy: demand falls by 0.5% of GDP." }); }
@@ -68,7 +74,7 @@ function describe(prev: Levers, L: Levers, B: Baseline, world: boolean): string[
     const p = B.projects.find((x) => x.id === id), v = lp[id] ?? 0;
     out.push(`${p?.name ?? id}: ${v === -100 ? "cancelled" : v === 0 ? "back to plan" : `${v > 0 ? "+" : ""}${v}% of planned spend`}`);
   }
-  out.push(...describeSubs(prev, L));
+  out.push(...describeSubs(prev, L), ...describeStatecraft(prev, L));
   return out;
 }
 const fmtv = (v: number, u: string) => u === "" ? fmt.n(v) : u === "% GDP" ? `${v.toFixed(1)}%` : u === "£bn" ? `${v < 0 ? "−" : ""}£${Math.abs(v).toFixed(1)}bn` : u === "m" ? `${v.toFixed(2)}m` : u.includes("vs baseline") ? `${sign(v, u.startsWith("%") ? 2 : 0)}${u.startsWith("%") ? "%" : "k"}` : `${fmt.n(v, Math.abs(v) < 10 ? 1 : 0)}${u.startsWith("k") ? "k" : ""}`;
@@ -117,7 +123,7 @@ function Start({ games, open, create, remove, importGame }: { games: Game[]; ope
     <Card title="How it works" style={{ marginTop: 14 }}>
       <div className="prose muted" style={{ fontSize: 13 }}>
         <p>The game runs on the same model as the <a href="#/simulate">policy simulator</a>, with every link and parameter visible there. Each budget sets the whole policy from that year on. The model adds up the effect of each year's changes, starting in the year you made them, so a hospital funded in your second year starts cutting the waiting list in your second year, and a tax cut you reverse in year five stops costing money in year five. The fiscal rules are judged in {RULE_YEAR}, as the Treasury does now.</p>
-        <p>World events are a game device, not forecasts. Each year brings a 10% chance of a recession, 5% of a boom, 10% of net migration swinging 50k to 150k a year from the forecast, and 5% of a gilt sell-off. The chance of a sell-off rises to 25% while your plan breaks the stability rule or runs debt more than 3 points of GDP above the baseline. Years after {YEARS[LAST_FORECAST]} extend the OBR forecast at constant shares of GDP.</p>
+        <p>World events are a game device, not forecasts. Each year brings a 10% chance of a recession, 5% of a boom, 10% of net migration swinging 50k to 150k a year from the forecast, and 5% of a gilt sell-off. There is also a 6% chance a year of a world crisis (an energy price spike, a war in the Baltic, the Strait of Hormuz closing, a Taiwan blockade or a global trade war), each with a 50% chance of ending every year after. The chance of a sell-off rises to 25% while your plan breaks the stability rule or runs debt more than 3 points of GDP above the baseline. Years after {YEARS[LAST_FORECAST]} extend the OBR forecast at constant shares of GDP.</p>
       </div>
     </Card>
   </Page>;
@@ -129,7 +135,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
   const shocks = g.world ? g.shocks[t] ?? {} : {};
   const [draft, setDraft] = useState<Levers>(() => playerLevers(g.done ? { ...ZERO, ...g.turns.at(-1)?.levers } : g.draft ?? prev));
   const [ey, setEy] = useState(g.t);
-  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "plan" | "depts" | "justice" | "record" | "saves">("state");
+  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "world" | "plan" | "depts" | "justice" | "record" | "saves">("state");
   const pop = usePopulation();
   // Autosave the budget being drafted, a second after the last change, so nothing is lost mid-year
   useEffect(() => {
@@ -220,6 +226,10 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
         {open.projects && <ProjectPicker B={B} L={draft} setL={setDraft} />}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, subs: !o.subs }))} aria-expanded={!!open.subs}><span>{open.subs ? "▾" : "▸"} Spending in detail</span>{nSubs(draft) > 0 && <span className="pill">{nSubs(draft)}</span>}</button>
         {open.subs && <SubPicker B={B} L={draft} setL={setDraft} prev={prev} />}
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, own: !o.own }))} aria-expanded={!!open.own}><span>{open.own ? "▾" : "▸"} Nationalise firms</span>{Object.keys(draft.own ?? {}).length > 0 && <span className="pill">{Object.keys(draft.own ?? {}).length}</span>}</button>
+        {open.own && <OwnershipPicker L={draft} setL={setDraft} />}
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, aid: !o.aid }))} aria-expanded={!!open.aid}><span>{open.aid ? "▾" : "▸"} Aid by country</span>{Object.keys(draft.aid ?? {}).length > 0 && <span className="pill">{Object.keys(draft.aid ?? {}).length}</span>}</button>
+        {open.aid && <AidPicker L={draft} setL={setDraft} />}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, laws: !o.laws }))} aria-expanded={!!open.laws}><span>{open.laws ? "▾" : "▸"} Laws and powers</span>{lawsNow.length > 0 && <span className="pill">{lawsNow.length}</span>}</button>
         {open.laws && LE && actsD && <div style={{ fontSize: 12.5 }}>
           <div className="muted" style={{ margin: "4px 0 6px" }}>Change any Act of Parliament from {YEARS[t]}, or pass a new one. Each change shows its legal, fiscal, diplomatic and social knock-ons. Laws can move any lever and grant powers that let levers go further than normal; you can give any change effects of your own.</div>
@@ -241,7 +251,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           <ul style={{ margin: "0 0 8px", paddingLeft: 18, fontSize: 13 }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
           <Impact R={R} S={Rstay} />
         </Card>}
-        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["depts", "Departments"], ["justice", "Justice and penal labour"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
+        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["world", "Utilities, trade and defence"], ["depts", "Departments"], ["justice", "Justice and penal labour"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
         {tab === "state" && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Scorecard" sub={done ? "Where you leave the country, against the path it was on." : `Now (${YEARS[t]}) and at the end of the term if policy stays as set, against the path the country was on.`}>
             <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">{YEARS[t]}</th>{!done && <th className="n">{YEARS.at(-1)}</th>}</tr></thead><tbody>
@@ -267,6 +277,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
         {tab === "depts" && <Card title={`Machinery of government, ${YEARS[t]}`}><MogPanel ops={mog} setOps={setMog} t={t} fd={fd} editable={!g.done}
           impact={(w, wo) => <MogImpact B={B} t={t} R1={runWith(turnsNow, laws, { mog: w, responses })} R0={runWith(turnsNow, laws, { mog: wo, responses })} />} /></Card>}
         {tab === "econ" && <InDepth R={R} R0={base} P={P} y={ey} setY={setEy} />}
+        {tab === "world" && <StatecraftPanel R={R} R0={base} P={P} L={{ ...levers(draft), start: [...g.turns, { t, levers: levers(draft) }].filter((x) => x.levers.cycle).sort((a, b) => a.t - b.t)[0]?.t ?? t }} y={ey} setY={setEy} />}
         {tab === "plan" && <PlanTab R={R} R0={base} P={P} now={t} missions={g.missions ?? []} setMissions={(m) => save({ ...g, missions: m })} editable={!g.done} sig={JSON.stringify([g.turns, draft, g.laws, g.mog, g.responses])}
           run={(PP) => { const b = simulate(B, ZERO, PP), tn = gameTurns(g.done ? g.turns : [...turnsBefore, { t, levers: levers(draft) }], { mog, responses }, fd); return [LE ? runWithLaws(B, tn, PP, laws, LE.E, LE.find, b) : simulateSchedule(B, tn, PP, b), b]; }} />}
         {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
