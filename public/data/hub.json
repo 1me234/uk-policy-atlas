@@ -187,6 +187,11 @@
 "group": "Explore"
 },
 {
+"key": "check",
+"label": "Model check: past policies",
+"group": "Simulate"
+},
+{
 "key": "nhs",
 "label": "NHS",
 "group": "Services"
@@ -217,6 +222,11 @@
 "group": "Machinery"
 },
 {
+"key": "programme",
+"label": "Programme for government",
+"group": "Explore"
+},
+{
 "key": "sources",
 "label": "Sources & catalogue",
 "group": "Reference"
@@ -230,17 +240,19 @@
 },
 {
 "file": "contracts",
-"bytes": 2207273,
-"source": "Contracts Finder OCDS API, award notices published 2025-11-20 to 2026-11-20",
-"url": "https://www.contractsfinder.service.gov.uk/",
+"bytes": 3067417,
+"source": "Contracts Finder and Find a Tender (OCDS APIs), contract awards dated 2025-11-29 to 2026-11-29",
+"url": "https://www.find-tender.service.gov.uk/",
 "more_sources": [],
-"note": "Since the Procurement Act 2023 took effect (24 Feb 2025) many above-threshold notices appear only on Find a Tender; values are as published and can include framework ceilings.",
+"note": "Both services, de-duplicated. Values are as published and can include framework ceilings.",
 "tables": [
 {
 "name": "large_awards",
-"n": 4677,
+"n": 5999,
 "fields": [
 "id",
+"src",
+"url",
 "title",
 "buyer",
 "suppliers",
@@ -252,7 +264,8 @@
 "sme",
 "postcode",
 "start",
-"end"
+"end",
+"framework"
 ]
 },
 {
@@ -275,6 +288,11 @@
 "key": "contracts",
 "label": "Contracts & suppliers",
 "group": "Money"
+},
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
 },
 {
 "key": "findings",
@@ -302,6 +320,92 @@
 "group": "Reference"
 }
 ]
+},
+{
+"file": "contracts_live",
+"bytes": 13017960,
+"source": "Contracts Finder (award notices since 2015) and Find a Tender (since 2021), contracts in force on 2026-11-29",
+"url": "https://www.contractsfinder.service.gov.uk/",
+"more_sources": [],
+"note": "In force = published end date on or after 2026-11-29; where no end date is published (most Find a Tender notices), awarded in the last 3 years (flagged 'assumed'). Rows listed individually are those worth \u00a3100,000 or more; breakdowns count every contract. Framework agreements and single awards over \u00a35bn are ceilings, not spending, and are left out of value totals. Annual value spreads the published value evenly over the contract term (or over three years when no term is published).",
+"tables": [
+{
+"name": "fields",
+"n": 20,
+"fields": []
+},
+{
+"name": "rows",
+"n": 27086,
+"fields": []
+},
+{
+"name": "by_btype",
+"n": 7,
+"fields": []
+},
+{
+"name": "by_sector",
+"n": 45,
+"fields": []
+},
+{
+"name": "by_region",
+"n": 13,
+"fields": []
+},
+{
+"name": "by_year",
+"n": 25,
+"fields": []
+},
+{
+"name": "top_buyers",
+"n": 400,
+"fields": []
+},
+{
+"name": "top_suppliers",
+"n": 1000,
+"fields": []
+}
+],
+"domains": [
+"spending",
+"procurement"
+],
+"pages": [
+{
+"key": "contracts",
+"label": "Contracts & suppliers",
+"group": "Money"
+}
+]
+},
+{
+"file": "contracts_live_small",
+"bytes": 13643142,
+"source": "Contracts Finder (award notices since 2015) and Find a Tender (since 2021), contracts in force on 2026-11-29",
+"url": "https://www.contractsfinder.service.gov.uk/",
+"more_sources": [],
+"note": "In force = published end date on or after 2026-11-29; where no end date is published (most Find a Tender notices), awarded in the last 3 years (flagged 'assumed'). Rows listed individually are those worth \u00a3100,000 or more; breakdowns count every contract. Framework agreements and single awards over \u00a35bn are ceilings, not spending, and are left out of value totals. Annual value spreads the published value evenly over the contract term (or over three years when no term is published).",
+"tables": [
+{
+"name": "fields",
+"n": 20,
+"fields": []
+},
+{
+"name": "rows",
+"n": 42775,
+"fields": []
+}
+],
+"domains": [
+"spending",
+"procurement"
+],
+"pages": []
 },
 {
 "file": "councils",
@@ -334,9 +438,19 @@
 ],
 "pages": [
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "findings",
 "label": "Findings & plan",
 "group": "Explore"
+},
+{
+"key": "check",
+"label": "Model check: past policies",
+"group": "Simulate"
 },
 {
 "key": "draft",
@@ -352,6 +466,11 @@
 "key": "councils",
 "label": "Councils",
 "group": "Places"
+},
+{
+"key": "programme",
+"label": "Programme for government",
+"group": "Explore"
 },
 {
 "key": "sources",
@@ -451,6 +570,11 @@
 "councils"
 ],
 "pages": [
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
 {
 "key": "findings",
 "label": "Findings & plan",
@@ -557,6 +681,11 @@
 "group": "Money"
 },
 {
+"key": "check",
+"label": "Model check: past policies",
+"group": "Simulate"
+},
+{
 "key": "draft",
 "label": "Drafting workspace",
 "group": "Law"
@@ -574,6 +703,11 @@
 {
 "key": "history",
 "label": "Policy history",
+"group": "Explore"
+},
+{
+"key": "programme",
+"label": "Programme for government",
 "group": "Explore"
 },
 {
@@ -649,6 +783,11 @@
 ],
 "pages": [
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "councils",
 "label": "Councils",
 "group": "Places"
@@ -684,9 +823,75 @@
 ],
 "pages": [
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "sources",
 "label": "Sources & catalogue",
 "group": "Reference"
+}
+]
+},
+{
+"file": "infra_pipeline",
+"bytes": 1000558,
+"source": "NISTA UK Infrastructure Pipeline, March 2026 (projects, programmes, funds and regulatory settlements; costs in \u00a3m, nominal)",
+"url": "https://www.gov.uk/government/publications/uk-infrastructure-pipeline",
+"more_sources": [],
+"note": null,
+"tables": [
+{
+"name": "years",
+"n": 10,
+"fields": []
+},
+{
+"name": "items",
+"n": 734,
+"fields": [
+"id",
+"kind",
+"provider",
+"name",
+"description",
+"client",
+"sector",
+"subsector",
+"cost10_m",
+"wlc_m",
+"region",
+"la",
+"start",
+"in_service",
+"profile_m",
+"notes",
+"parents",
+"funding",
+"financing",
+"procurement",
+"status",
+"in_parent",
+"revenue_model",
+"pfi_support"
+]
+}
+],
+"domains": [
+"projects",
+"infrastructure"
+],
+"pages": [
+{
+"key": "hub",
+"label": "Data hub",
+"group": "Explore"
+},
+{
+"key": "projects",
+"label": "Projects & investment",
+"group": "Machinery"
 }
 ]
 },
@@ -742,6 +947,52 @@
 "key": "sources",
 "label": "Sources & catalogue",
 "group": "Reference"
+}
+]
+},
+{
+"file": "investments",
+"bytes": 24561,
+"source": "Curated from the Spending Review 2025 and National Wealth Fund Annual Report 2025-26",
+"url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html",
+"more_sources": [],
+"note": "Headline public investment commitments. Amounts are totals over the stated period; the annual figure is a simple average. Some overlap with Major Projects (marked) and with each other (e.g. Sizewell C appears as SR funding and as NWF debt).",
+"tables": [
+{
+"name": "investments",
+"n": 41,
+"fields": [
+"id",
+"name",
+"body",
+"sector",
+"type",
+"amount_bn",
+"from",
+"to",
+"years",
+"annual_bn",
+"region",
+"gmpp",
+"note",
+"source"
+]
+}
+],
+"domains": [
+"projects",
+"spending"
+],
+"pages": [
+{
+"key": "hub",
+"label": "Data hub",
+"group": "Explore"
+},
+{
+"key": "projects",
+"label": "Projects & investment",
+"group": "Machinery"
 }
 ]
 },
@@ -934,6 +1185,11 @@
 ],
 "pages": [
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "councils",
 "label": "Councils",
 "group": "Places"
@@ -992,6 +1248,11 @@
 "group": "Explore"
 },
 {
+"key": "check",
+"label": "Model check: past policies",
+"group": "Simulate"
+},
+{
 "key": "hub",
 "label": "Data hub",
 "group": "Explore"
@@ -1008,7 +1269,7 @@
 },
 {
 "key": "projects",
-"label": "Major projects",
+"label": "Projects & investment",
 "group": "Machinery"
 },
 {
@@ -1030,6 +1291,11 @@
 "key": "foreign",
 "label": "Foreign affairs & defence",
 "group": "Machinery"
+},
+{
+"key": "programme",
+"label": "Programme for government",
+"group": "Explore"
 },
 {
 "key": "sources",
@@ -1210,6 +1476,11 @@
 "group": "Explore"
 },
 {
+"key": "check",
+"label": "Model check: past policies",
+"group": "Simulate"
+},
+{
 "key": "nhs",
 "label": "NHS",
 "group": "Services"
@@ -1227,6 +1498,11 @@
 {
 "key": "history",
 "label": "Policy history",
+"group": "Explore"
+},
+{
+"key": "programme",
+"label": "Programme for government",
 "group": "Explore"
 },
 {
@@ -1445,6 +1721,71 @@
 ]
 },
 {
+"file": "places",
+"bytes": 67536,
+"source": "HM Treasury, Country and Regional Analysis (PESA 2025, chapter 9)",
+"url": "https://www.gov.uk/government/statistics/public-expenditure-statistical-analyses-2025",
+"more_sources": [
+{
+"name": "ONS Postcode Directory (latest), via the ONS Open Geography Portal",
+"url": "https://geoportal.statistics.gov.uk/"
+}
+],
+"note": "Identifiable spending on services: spending that can be attributed to the people of a nation or region. About a sixth of spending (defence, debt interest, most international) is not identifiable and is left out. Outturn, nominal \u00a3.",
+"tables": [
+{
+"name": "regional",
+"n": 4,
+"fields": [
+"years",
+"functions",
+"per_head",
+"total_m"
+],
+"keyed": true
+},
+{
+"name": "postcodes",
+"n": 526,
+"fields": [
+"AB10 1BJ",
+"AL10 8YE",
+"AL10 9TW",
+"AL5 4GZ",
+"B1 1BB",
+"B1 1BD",
+"B15 2GW",
+"B2 4AJ",
+"B3 1AQ",
+"B31 2AP",
+"B31 5HE",
+"B37 7YD",
+"B37 7YN",
+"B4 6GA",
+"B4 6WR",
+"B4 7ET",
+"B4 7PS",
+"B4 7WB",
+"B47 6EQ",
+"B49 5ED",
+"B5 4UA",
+"B69 3DB",
+"B69 9EN",
+"B7 4AG"
+],
+"keyed": true
+}
+],
+"domains": [],
+"pages": [
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+}
+]
+},
+{
 "file": "policy_history",
 "bytes": 15215,
 "source": null,
@@ -1534,6 +1875,11 @@
 "group": "Services"
 },
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "findings",
 "label": "Findings & plan",
 "group": "Explore"
@@ -1582,6 +1928,11 @@
 "education"
 ],
 "pages": [
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
 {
 "key": "findings",
 "label": "Findings & plan",
@@ -1675,6 +2026,11 @@
 ],
 "pages": [
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "findings",
 "label": "Findings & plan",
 "group": "Explore"
@@ -1726,9 +2082,65 @@
 ],
 "pages": [
 {
+"key": "check",
+"label": "Model check: past policies",
+"group": "Simulate"
+},
+{
 "key": "draft",
 "label": "Drafting workspace",
 "group": "Law"
+},
+{
+"key": "sandbox",
+"label": "Sandbox campaign",
+"group": "Simulate"
+},
+{
+"key": "programme",
+"label": "Programme for government",
+"group": "Explore"
+},
+{
+"key": "simulate",
+"label": "Policy simulator",
+"group": "Simulate"
+}
+]
+},
+{
+"file": "spend_items",
+"bytes": 869545,
+"source": "NISTA Infrastructure Pipeline (March 2026), curated investment commitments, and contracts in force worth \u00a310m+ a year",
+"url": null,
+"more_sources": [],
+"note": "Annual amounts: pipeline 2026-27 cost profile; investments averaged over their period; contracts spread over their term.",
+"tables": [
+{
+"name": "items",
+"n": 2725,
+"fields": [
+"id",
+"name",
+"dept",
+"fy",
+"end",
+"cap",
+"src",
+"sector",
+"note"
+]
+}
+],
+"domains": [
+"spending",
+"model"
+],
+"pages": [
+{
+"key": "hub",
+"label": "Data hub",
+"group": "Explore"
 },
 {
 "key": "sandbox",
@@ -1781,6 +2193,11 @@
 "group": "Money"
 },
 {
+"key": "check",
+"label": "Model check: past policies",
+"group": "Simulate"
+},
+{
 "key": "nhs",
 "label": "NHS",
 "group": "Services"
@@ -1814,6 +2231,11 @@
 "key": "foreign",
 "label": "Foreign affairs & defence",
 "group": "Machinery"
+},
+{
+"key": "programme",
+"label": "Programme for government",
+"group": "Explore"
 },
 {
 "key": "sources",
@@ -1865,6 +2287,71 @@
 "key": "sources",
 "label": "Sources & catalogue",
 "group": "Reference"
+}
+]
+},
+{
+"file": "visas",
+"bytes": 104931,
+"source": "Home Office, Immigration system statistics, year ending september 2026",
+"url": "https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-data-tables",
+"more_sources": [],
+"note": null,
+"tables": [
+{
+"name": "sources",
+"n": 3,
+"fields": [
+"name",
+"url",
+"files"
+]
+},
+{
+"name": "top_nationalities",
+"n": 4,
+"fields": [
+"work",
+"worker",
+"study",
+"family"
+],
+"keyed": true
+},
+{
+"name": "by_region",
+"n": 3,
+"fields": [
+"Work",
+"Study",
+"Family"
+],
+"keyed": true
+},
+{
+"name": "occupation",
+"n": 5,
+"fields": [
+"industry",
+"major",
+"subgroup",
+"industry_by_route",
+"top_units"
+],
+"keyed": true
+},
+{
+"name": "study_nationality",
+"n": 15,
+"fields": []
+}
+],
+"domains": [],
+"pages": [
+{
+"key": "migration",
+"label": "Borders, asylum & removals",
+"group": "Machinery"
 }
 ]
 },
@@ -1923,6 +2410,11 @@
 "group": "Explore"
 },
 {
+"key": "check",
+"label": "Model check: past policies",
+"group": "Simulate"
+},
+{
 "key": "draft",
 "label": "Drafting workspace",
 "group": "Law"
@@ -1935,6 +2427,11 @@
 {
 "key": "history",
 "label": "Policy history",
+"group": "Explore"
+},
+{
+"key": "programme",
+"label": "Programme for government",
 "group": "Explore"
 },
 {
@@ -2005,6 +2502,11 @@
 "group": "Services"
 },
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "councils",
 "label": "Councils",
 "group": "Places"
@@ -2026,6 +2528,11 @@
 {
 "key": "findings",
 "label": "Findings & plan",
+"group": "Explore"
+},
+{
+"key": "programme",
+"label": "Programme for government",
 "group": "Explore"
 },
 {
@@ -2059,6 +2566,11 @@
 "group": "Simulate"
 },
 {
+"key": "check",
+"label": "Model check: past policies",
+"group": "Simulate"
+},
+{
 "key": "laws",
 "label": "Laws & legislation",
 "group": "Law"
@@ -2085,7 +2597,7 @@
 },
 {
 "key": "projects",
-"label": "Major projects",
+"label": "Projects & investment",
 "group": "Machinery"
 },
 {
@@ -2097,6 +2609,11 @@
 "key": "migration",
 "label": "Borders, asylum & removals",
 "group": "Machinery"
+},
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
 },
 {
 "key": "map",

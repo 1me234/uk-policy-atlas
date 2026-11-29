@@ -12,6 +12,7 @@ import type { ParamValues } from "./params";
 import { AREA, AREAS, eqAt, metricPaths, METRICS, runSubs, SubRun, ZERO_RUN } from "./subs";
 import { VISA_GROUP, VISA_LEVERS, VISA_ZERO, visaAssess, visaChannels, visaDemand, VisaLevers, VisaPaths, visaPaths, visaSupply } from "./migration";
 import { delivered, DELIVERY_BN, DELIVERY_CAP } from "./macro";
+import { FIN_CAPITAL, FIN_GROUPS, FIN_LEVERS, FIN_NO_IMPULSE, FIN_PRESETS, FIN_TRR, FIN_ZERO, finEvents, FinLevers, finPost, finPre, finScores, finTaxBase, monetary } from "./finance";
 import { SC_CAPITAL, SC_GROUPS, SC_LEVERS, SC_NO_IMPULSE, SC_ZERO, scAssess, scChannels, ScLevers, scMacro, ScPaths, scPaths } from "./statecraft";
 import { absorb, DELIVERY_GROUP, DELIVERY_LEVERS, DELIVERY_ZERO, DeliveryLevers, deliveryPlan, pipelineCost } from "./delivery";
 
@@ -19,7 +20,10 @@ export const YEARS = ["2026-27", "2027-28", "2028-29", "2029-30", "2030-31", "20
 export const RULE_YEAR = "2029-30"; // fiscal rules are assessed in this year
 export const LAST_FORECAST = YEARS.indexOf("2031-32"); // years after this are extrapolated, not OBR forecast
 
-export type Project = { id: string; name: string; dept: string; fy: number; end: number; dca: string; kind: "prison" | "homes" | "other" };
+// A line of spending the player can cut, scale or cancel. src says where it comes from: the Government Major Projects
+// Portfolio, the NISTA infrastructure pipeline, a headline investment commitment, or a contract currently in force.
+// cap: counts as public investment (capital) rather than day-to-day spending. fy: £bn a year.
+export type Project = { id: string; name: string; dept: string; fy: number; end: number; dca: string; kind: "prison" | "homes" | "other"; src: "gmpp" | "pipeline" | "invest" | "contract"; cap: boolean; sector?: string; note?: string };
 export type Baseline = {
   years: string[];
   gdp: number[]; deflator: number[]; receipts: number[]; tme: number[]; psnb: number[]; psnd: number[]; psnfl: number[];
@@ -31,6 +35,7 @@ export type Baseline = {
   projects: Project[];
   trr: Record<string, number[]>; trrYears: string[];
   sources: { name: string; url?: string }[];
+  tax?: Record<string, number[]>; // OBR receipts of the taxes finance.ts changes, £bn nominal
 };
 
 export type Levers = {
@@ -55,7 +60,7 @@ export type Levers = {
   chemCast: number; chemExtend: number;
   projects?: Record<string, number>; // project id → % change in annual spend (-100 cancels)
   subs?: Record<string, number>; // spending subsection id → £bn a year targeted at it, real terms (subs.ts)
-} & VisaLevers & DeliveryLevers & ScLevers; // visas (migration.ts); training pipelines and IT (delivery.ts); utilities, ownership, trade, foreign affairs and defence (statecraft.ts)
+} & FinLevers & VisaLevers & DeliveryLevers & ScLevers; // taxes, the Bank and housing (finance.ts); visas (migration.ts); training pipelines and IT (delivery.ts); utilities, ownership, trade, foreign affairs and defence (statecraft.ts)
 export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0, personalAllowancePct: 0, employeeNics: 0, employerNics: 0, vat: 0, corpTax: 0, fuelDutyPct: 0, councilTaxPp: 0,
   dHO: 0, dMoJ: 0, dDfT: 0, dDEFRA: 0, dDESNZ: 0, dDSIT: 0, dFCDO: 0, dDCMS: 0, dDWP: 0, dHMRC: 0,
   nhs: 0, socialCare: 0, nhsProductivity: 0, schools: 0, highNeeds: 0, teacherPay: 0, earlyYears: 0,
@@ -64,7 +69,7 @@ export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0,
   giltShock: 0, demandShock: 0, netMigration: 0, mogCost: 0,
   asyCaseworkers: 0, asyAppeals: 0, returnsCapacity: 0, detentionPlaces: 0, returnDeals: 0, dispersalPlaces: 0, arrivalsShock: 0,
   echr: 0, asylumInadmissible: 0, appealsRoute: 0, settlementExtra: 0, deprivation: 0, descentEntry: 0, nationalityBan: 0, returnsPenalty: 0,
-  chemCast: 0, chemExtend: 0, ...VISA_ZERO, ...DELIVERY_ZERO, ...SC_ZERO };
+  chemCast: 0, chemExtend: 0, ...FIN_ZERO, ...VISA_ZERO, ...DELIVERY_ZERO, ...SC_ZERO };
 
 export type NumKey = Exclude<keyof Levers, "projects" | "subs" | "own" | "aid">;
 export type LeverDef = { k: NumKey; group: string; label: string; unit: string; min: number; max: number; step: number; help?: string; opts?: string[] };
@@ -83,6 +88,7 @@ export const LEVERS: LeverDef[] = [
   { k: "corpTax", group: G.tax, label: "Corporation tax main rate", unit: "pp", min: -10, max: 10, step: 1 },
   { k: "fuelDutyPct", group: G.tax, label: "Fuel duty", unit: "%", min: -20, max: 30, step: 1 },
   { k: "councilTaxPp", group: G.tax, label: "Council tax: extra rise allowed each year", unit: "pp", min: -3, max: 5, step: 0.5, help: "Added to the referendum limit every year, so it compounds. The money stays with councils and eases their reserves." },
+  ...FIN_LEVERS,
   { k: "dHO", group: G.dept, label: "Home Office (police, borders)", unit: "%", min: -20, max: 30, step: 1, help: "About half of extra Home Office money is assumed to reach police forces, which turns into officers." },
   { k: "dMoJ", group: G.dept, label: "Justice (prisons, courts, probation)", unit: "%", min: -20, max: 30, step: 1 },
   { k: "dDfT", group: G.dept, label: "Transport", unit: "%", min: -30, max: 30, step: 1 },
@@ -138,7 +144,7 @@ export const LEVERS: LeverDef[] = [
   ...(DELIVERY_LEVERS as unknown as LeverDef[]),
   ...SC_LEVERS,
 ];
-export const LEVER_GROUPS = [...Object.values(G), VISA_GROUP, DELIVERY_GROUP, ...SC_GROUPS];
+export const LEVER_GROUPS = [G.tax, ...FIN_GROUPS, ...Object.values(G).filter((g) => g !== G.tax), VISA_GROUP, DELIVERY_GROUP, ...SC_GROUPS];
 /** Supply channels the automatic stabiliser skips because their tax is counted explicitly. */
 export const NO_STABILISER = new Set<string>(["visaLabour"]);
 
@@ -160,7 +166,7 @@ const TRR_LINES = {
 
 const endIndex = (s: string) => { const m = (s || "").match(/(20\d\d)/); if (!m) return YEARS.length; const y = +m[1]; return Math.max(0, Math.min(YEARS.length, y - 2026)); };
 
-export function buildBaseline(fiscal: any, spending: any, nhs: any, welfare: any, cs: any, councils: any, trr: any, projects?: any): Baseline {
+export function buildBaseline(fiscal: any, spending: any, nhs: any, welfare: any, cs: any, councils: any, trr: any, projects?: any, items?: any): Baseline {
   const b = fiscal.bn, yi = (y: string) => b.years.indexOf(y);
   const n = YEARS.length;
   // Series from the OBR forecast, extended past its last year: GDP and the deflator grow at their final-year rates,
@@ -182,14 +188,18 @@ export function buildBaseline(fiscal: any, spending: any, nhs: any, welfare: any
   const ci = (t: string) => E[C.findIndex((c) => c.includes(t))] || 0;
   const trrMap: Record<string, number[]> = {};
   const findTrr = (label: string) => trr.lines.find((l: any) => l.label === label)?.m ?? [0, 0, 0];
-  for (const [k, label] of Object.entries(TRR_LINES)) trrMap[k] = findTrr(label);
+  for (const [k, label] of Object.entries({ ...TRR_LINES, ...FIN_TRR })) trrMap[k] = findTrr(label);
   trrMap.vat = trr.lines.find((l: any) => l.section === "VAT" && l.label === TRR_LINES.vat)?.m ?? trrMap.vat;
   const rd = spending.tables.rdel_plans.rows as { label: string; values: number[] }[];
   const rdel = Object.fromEntries(Object.entries(DEPT).map(([k, d]) => [k, (rd.find((r) => r.label === d.line)?.values[0] ?? 0) / 1000]));
-  const P: Project[] = (projects?.projects ?? []).filter((p: any) => p.category === "Infrastructure and Construction" && (p.fy_forecast_m ?? 0) >= 50)
+  const kindOf = (name: string): Project["kind"] => /prison|houseblock/i.test(name) ? "prison" : /affordable homes|home building|housing infrastructure/i.test(name) ? "homes" : "other";
+  // Every GMPP project with a forecast spend this year (all four categories, not just infrastructure).
+  const gmpp: Project[] = (projects?.projects ?? []).filter((p: any) => (p.fy_forecast_m ?? 0) > 0)
     .map((p: any) => ({ id: p.id, name: p.name, dept: p.department, fy: p.fy_forecast_m / 1000, end: endIndex(p.end), dca: p.dca_nista || p.dca_sro || "",
-      kind: /prison|houseblock/i.test(p.name) ? "prison" : /affordable homes|home building|housing infrastructure/i.test(p.name) ? "homes" : "other" }))
-    .sort((a: Project, b: Project) => b.fy - a.fy);
+      kind: kindOf(p.name), src: "gmpp" as const, cap: p.category === "Infrastructure and Construction" || p.category === "Military Capability", sector: p.category }));
+  // Pipeline projects, investment commitments and live contracts from spend_items.json (built by pipeline/build_spend_items.py).
+  const extra: Project[] = (items?.items ?? []).map((x: any) => ({ id: x.id, name: x.name, dept: x.dept, fy: x.fy, end: x.end ? endIndex(x.end) : YEARS.length, dca: "", kind: kindOf(x.name), src: x.src, cap: !!x.cap, sector: x.sector, note: x.note }));
+  const P: Project[] = [...gmpp, ...extra].sort((a, b) => b.fy - a.fy);
   const org = (s: string) => cs.organisations.find((o: any) => o.name === s)?.headcount ?? 0;
   return {
     years: YEARS, gdp, deflator,
@@ -204,7 +214,7 @@ export function buildBaseline(fiscal: any, spending: any, nhs: any, welfare: any
     la: { socialCare: (ci("Service Expenditure - Adult Social Care") + ci("Service Expenditure - Children Social Care")) / 1e6,
       usableReserves: (ci("Estimated unallocated financial reserves level at 31 March") + ci("Other earmarked reserves: budget stabilisation at 31 March")) / 1e6,
       dsgDeficit: -ci("dedicated schools grant adjustment account level at 31 March") / 1e6 },
-    rdel, projects: P,
+    rdel, projects: P, tax: finTaxBase(fiscal, YEARS, gdp),
     trr: trrMap, trrYears: trr.years,
     sources: [fiscal.source, trr.source, spending.source, welfare.source, nhs.source, cs.source, councils.source, ...(projects?.source ? [projects.source] : [])],
   };
@@ -225,6 +235,8 @@ export type Paths = {
   ccTreated: number[]; ccPrevented: number[]; ccMandatory: number[];
   // Outcomes of spending in detail (subs.ts), one path per metric
   [k: `o_${string}`]: number[];
+  // Taxes, the Bank and the housing market (finance.ts): levels, scenario in S and baseline in SB
+  [f: `fin_${string}`]: number[];
   // Delivery limits (delivery.ts): capacity, demand and what the training pipelines produce
   [k: `dl_${string}`]: number[];
 } & VisaPaths & ScPaths; // visa routes: flat arrays named visa* (migration.ts); statecraft paths sc*, f*, m*, own_* (statecraft.ts)
@@ -264,7 +276,10 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   const R = (id: string, label: string, f: (t: number) => number): Channel => ({ id, label, v: idx.map((t) => on(t) * f(t)) });
   const proj = L.projects ?? {};
   const projSpend = (kind?: Project["kind"]) => idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (proj[p.id] && t <= p.end && (!kind || p.kind === kind) ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0), 0));
-  const prisonProj = projSpend("prison"), homesProj = projSpend("homes"), projAll = projSpend();
+  const prisonProj = projSpend("prison"), homesProj = projSpend("homes");
+  // Construction demand comes from capital items only; day-to-day contracts don't build anything.
+  const projAll = idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (p.cap && proj[p.id] && t <= p.end ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0), 0));
+  const projLine = (cap: boolean) => idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (p.cap !== cap ? 0 : (proj[p.id] && t <= p.end ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0) + (proj[p.id] === -100 && since(t) === 0 ? P.cancel_cost * p.fy : 0)), 0));
 
   // ---------- 1. Services and people ----------
   const paths = (X: Levers, active: boolean): Paths => {
@@ -427,6 +442,9 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   // People kept out of work by waiting for treatment
   idx.forEach((t) => { const d = -(S.waiting[t] - SB.waiting[t]) / 1000 * P.wl_inactive / 1000; S.labour[t] += d; });
   const dInactive = idx.map((t) => (S.waiting[t] - SB.waiting[t]) / 1000 * P.wl_inactive / 1000); // thousands
+  // Taxes on gains, wealth, property and spending; extra homes and jobs from them (finance.ts)
+  const finCtx = { L, P, n, on, since, priceIdx, trr, gdp: B.gdp, tax: B.tax ?? {} };
+  const F = finPre(finCtx, S, SB);
 
   // ---------- 2. Money ----------
   const dReceipts: Channel[] = [
@@ -508,15 +526,17 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     R("prisons", "Prison building", (t) => L.prisonCapital * priceIdx(t)),
     R("deliveryCap", "Capital not spent as planned (underspends)", slip(DELIVERY_CAP, true)),
     R("detCapital", "Detention centres (capital)", (t) => (since(t) === 0 || since(t) === 1 ? L.detentionPlaces * P.det_capital / 2 : 0) * priceIdx(t)),
-    { id: "projects", label: "Major projects", v: idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (proj[p.id] && t <= p.end ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0) + (proj[p.id] === -100 && since(t) === 0 ? P.cancel_cost * p.fy : 0), 0)) },
+    { id: "projects", label: "Projects and investment (capital)", v: projLine(true) },
+    { id: "programmes", label: "Programmes and contracts (day to day)", v: projLine(false) },
   ];
   dSpend.push(...subCh);
+  dReceipts.push(...F.receipts); dSpend.push(...F.spend);
   const visaCh = visaChannels(S, priceIdx);
   dReceipts.push(...visaCh.receipts); dSpend.push(...visaCh.spend);
   const scCh = scChannels(S, SB, priceIdx);
   dReceipts.push(...scCh.receipts); dSpend.push(...scCh.spend);
   const get = (arr: Channel[], id: string) => arr.find((c) => c.id === id)!.v;
-  const CAPITAL = ["capital", "housing", "prisons", "projects", "detCapital", "deliveryCap", ...SC_CAPITAL, ...subCh.filter((c) => c.id.endsWith(":cap")).map((c) => c.id)];
+  const CAPITAL = ["capital", "housing", "prisons", "projects", "detCapital", "deliveryCap", ...FIN_CAPITAL, ...SC_CAPITAL, ...subCh.filter((c) => c.id.endsWith(":cap")).map((c) => c.id)];
   const WELFARE = ["welfare", "uc", "pension", "healthBen", "inactive", "hb", "settleBen", ...subCh.filter((c) => c.id.endsWith(":wel")).map((c) => c.id)];
   const TAXES_INC = ["income", "incomeHigher", "incomeAdd", "pa", "nics", "nicsEr", "compliance", "ctax"];
 
@@ -525,14 +545,16 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   const impulse = (t: number) => {
     const g = B.gdp[t], m = (v: number[]) => (v[t] / g) * 100;
     let cap = 0, res = 0, wel = 0;
-    for (const c of dSpend) { if (SC_NO_IMPULSE.has(c.id)) continue; if (CAPITAL.includes(c.id)) cap += m(c.v); else if (WELFARE.includes(c.id)) wel += m(c.v); else res += m(c.v); }
+    for (const c of dSpend) { if (FIN_NO_IMPULSE.has(c.id) || SC_NO_IMPULSE.has(c.id)) continue; if (CAPITAL.includes(c.id)) cap += m(c.v); else if (WELFARE.includes(c.id)) wel += m(c.v); else res += m(c.v); }
     const inc = TAXES_INC.reduce((s, id) => s + m(get(dReceipts, id)), 0);
     return P.m_capital * cap + P.m_resource * res + P.m_welfare * wel - P.m_income * inc - P.m_vat * m(get(dReceipts, "vat")) - P.m_corp * m(get(dReceipts, "corp")) - P.m_fuel * m(get(dReceipts, "fuel"));
   };
   // Entry bans cost trade, tourism and education exports, and invite retaliation
   const visaExports = visaDemand(S, B.gdp, priceIdx, P); // international students' fees and spending are exports
+  const pr = P.prices_on ?? 0;
+  const M = monetary(L, P, n, on, since, pr); // the Bank's mandate, who sets Bank Rate, and QE (finance.ts)
   const scm = scMacro(S, SB, B.gdp, priceIdx, P); // utilities, ownership, trade, foreign affairs and defence (statecraft.ts)
-  const demandRaw = idx.map((t) => on(t) * (impulse(t) + L.demandShock * fade(t) - (L.nationalityBan / 10) * P.ban_trade) + visaExports[t] + scm.demand[t]);
+  const demandRaw = idx.map((t) => on(t) * (impulse(t) + L.demandShock * fade(t) - (L.nationalityBan / 10) * P.ban_trade) + visaExports[t] + F.demand[t] + M.qeDemand[t] + scm.demand[t]);
   // Supply: public investment builds potential output; extra workers add output; private housebuilding adds residential investment
   const capTotal = (t: number) => CAPITAL.reduce((s, id) => s + get(dSpend, id)[t], 0);
   const capNew = (t: number) => CAPITAL.reduce((s, id) => s + (SC_NO_IMPULSE.has(id) ? 0 : get(dSpend, id)[t]), 0); // nationalised firms' investment was already happening
@@ -558,6 +580,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     { id: "business", label: "Business investment and FDI (corporation tax)", v: idx.map((t) => -firms * L.corpTax * (P.ct_gdp + fdiGdp) * ctConv(t)) },
     { id: "taxLabour", label: "Hours and jobs (employer NICs and taxes on earnings)", v: idx.map((t) => ((erJobs[t] + taxLabourK[t]) * P.output_per_worker / 1e6 * priceIdx(t)) / B.gdp[t] * 100 * 1000) },
     { id: "visaLabour", label: "Workers on visas (by route and pay)", v: visaSupply(S, B.gdp, priceIdx) },
+    ...F.supply,
     ...scm.supply,
   ];
   const supply = sum(supplyParts.map((c) => c.v));
@@ -565,27 +588,37 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   // Prices and Bank Rate (macro.ts). Tax changes move the price level once; excess demand adds inflation while it lasts.
   // The MPC looks through most of a tax-driven jump and responds to the rest and to demand (a Taylor rule), and a
   // higher Bank Rate damps demand the next year.
-  const pr = P.prices_on ?? 0;
-  const taxLevel = idx.map((t) => pr * (on(t) * (P.cpi_vat * L.vat + P.cpi_fuel * L.fuelDutyPct + P.cpi_er * erBn[t] * ramp(since(t), 2)) + scm.cpi[t])); // + energy bills, tariffs and world prices
-  const demand: number[] = [], gapInfl: number[] = [], bankRatePp: number[] = [];
+  // The mandate (finance.ts) sets the reaction function and any change in trend inflation; the Treasury can override it.
+  const taxLevel = idx.map((t) => pr * (on(t) * (P.cpi_vat * L.vat + P.cpi_fuel * L.fuelDutyPct + P.cpi_er * erBn[t] * ramp(since(t), 2)) + scm.cpi[t] + F.priceLevel[t])); // + energy bills, tariffs and world prices, and duties
+  const demand: number[] = [], gapInfl: number[] = [], bankRatePp: number[] = [], expInfl: number[] = [];
+  let lvlGap = 0, adapt = 0;
   for (const t of idx) {
-    demand[t] = demandRaw[t] - pr * P.mp_gdp * (t ? bankRatePp[t - 1] : 0);
-    gapInfl[t] = pr * P.pc_slope * demand[t];
-    bankRatePp[t] = Math.max(-3.5, pr * (P.taylor_pi * (gapInfl[t] + (1 - P.look_through) * (taxLevel[t] - (t ? taxLevel[t - 1] : 0))) + P.taylor_y * demand[t]));
+    demand[t] = demandRaw[t] - pr * P.mp_gdp * (t ? bankRatePp[t - 1] - M.trend[t - 1] : 0); // the real rate cools demand
+    // Without an independent MPC, expectations stop being anchored: part of last year's excess inflation is built into this year's
+    if (M.direct[t] != null && t) adapt += (P.dir_adapt ?? 0.5) * gapInfl[t - 1];
+    gapInfl[t] = pr * P.pc_slope * demand[t] + adapt;
+    expInfl[t] = M.trend[t] + adapt; // inflation markets expect, which long gilt yields price in
+    lvlGap += gapInfl[t];
+    const rule = M.trend[t] + pr * (M.pi[t] * (gapInfl[t] + (1 - M.look[t]) * (taxLevel[t] - (t ? taxLevel[t - 1] : 0))) + M.y[t] * demand[t] + M.level[t] * lvlGap);
+    const set = M.direct[t];
+    bankRatePp[t] = set != null ? pr * set : Math.max(-3.5 + M.trend[t], rule);
   }
-  const cpiPp = idx.map((t) => taxLevel[t] - (t ? taxLevel[t - 1] : 0) + gapInfl[t]);
+  const cpiPp = idx.map((t) => taxLevel[t] - (t ? taxLevel[t - 1] : 0) + gapInfl[t] + M.trend[t]);
   const cumul = (a: number[]) => a.reduce<number[]>((o, x, i) => (o.push((i ? o[i - 1] : 0) + x), o), []);
-  const priceLevelPct = cumul(cpiPp), priceLevelTaxPct = taxLevel, gapLevel = cumul(gapInfl);
-  const giltPp = bankRatePp.map((x) => x * P.gilt_pass * pr);
+  const priceLevelPct = cumul(cpiPp), priceLevelTaxPct = taxLevel, gapLevel = cumul(idx.map((t) => gapInfl[t] + M.trend[t]));
+  const giltPp = idx.map((t) => pr * (bankRatePp[t] * P.gilt_pass + (M.direct[t] != null ? expInfl[t] : (1 - P.gilt_pass) * M.trend[t])) + M.premium[t] + M.qeGilt[t]);
   const mortgageBn = idx.map((t) => (bankRatePp[t] / 100) * P.mort_debt * Math.min(1, 0.15 + 0.2 * Math.max(0, since(t))) * priceIdx(t));
   const savingsBn = idx.map((t) => (bankRatePp[t] / 100) * P.deposits * Math.min(1, 0.3 + 0.2 * Math.max(0, since(t))) * 0.6 * priceIdx(t));
   if (pr) {
     dReceipts.push({ id: "pricesRec", label: "Receipts from higher prices and wages (demand-driven inflation)", v: idx.map((t) => (gapLevel[t] / 100) * B.receipts[t] * P.rec_price) });
     dSpend.push({ id: "pricesWelfare", label: "Benefits and pensions uprated with inflation (a year later)", v: idx.map((t) => ((t ? priceLevelPct[t - 1] : 0) / 100) * B.welfare[t]) });
-    dSpend.push({ id: "pricesDept", label: "Departmental budgets catching up with prices (two years later)", v: idx.map((t) => ((t >= 2 ? priceLevelPct[t - 2] : 0) / 100) * (B.tme[t] - B.welfare[t] - B.interest[t])) });
+    dSpend.push({ id: "pricesDept", label: "Departmental budgets catching up with prices (two years later)", v: idx.map((t) => ((t >= 2 ? priceLevelPct[t - 2] - priceLevelTaxPct[t - 2] + pr * scm.cpi[t - 2] : 0) / 100) * (B.tme[t] - B.welfare[t] - B.interest[t])) }); // departments' own costs don't include indirect taxes, but do include energy bills, tariffs and world prices
   }
   const gdpPct = idx.map((t) => demand[t] + supply[t]);
-  const gdp = idx.map((t) => B.gdp[t] * (1 + gdpPct[t] / 100));
+  const gdp = idx.map((t) => B.gdp[t] * (1 + gdpPct[t] / 100) * (1 + priceLevelPct[t] / 100)); // nominal: real output times the price level
+  // After Bank Rate: debt interest on reserves and QE, and the housing market with its fiscal knock-ons (finance.ts)
+  const F2 = finPost({ ...finCtx, F, M, bankRatePp, giltPp, cpiPp, priceLevelPct, gdpPct }, S, SB);
+  dReceipts.push(...F2.receipts); dSpend.push(...F2.spend);
   const stabBase = idx.map((t) => gdpPct[t] - supplyParts.reduce((s, c) => s + (NO_STABILISER.has(c.id) ? c.v[t] : 0), 0));
   const stabiliser = idx.map((t) => -P.stabiliser * (stabBase[t] / 100) * B.gdp[t]);
 
@@ -598,9 +631,9 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     const prevD = t ? dPsnd[t - 1] : 0;
     const repriced = on(t) ? Math.min(1, P.reprice_y1 / 100 + since(t) / P.avg_maturity) : 0;
     interest[t] = (P.marginal_rate / 100) * prevD + ((L.giltShock + scm.gilt[t]) / 100) * repriced * B.psnd[t] + interestPrices[t]
-      + (giltPp[t] / 100) * repriced * B.psnd[t] * (1 - (P.br_liab ?? 0));
+      + (giltPp[t] / 100) * repriced * B.psnd[t] * (1 - (P.br_liab ?? 0)) + F2.interest[t];
     dPsnb[t] = totalSpend[t] - totalRec[t] + stabiliser[t] + interest[t];
-    dPsnd[t] = prevD + dPsnb[t] + scm.ftx[t]; // nationalisation and the sovereign fund add to debt without adding to borrowing
+    dPsnd[t] = prevD + dPsnb[t] + F.psndFlow[t] + scm.ftx[t]; // equity loans, nationalisation and the sovereign fund add to debt without adding to borrowing
   }
   const psnb = idx.map((t) => B.psnb[t] + dPsnb[t]);
   const psnd = idx.map((t) => B.psnd[t] + dPsnd[t]);
@@ -706,6 +739,7 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
   if (tp >= 0) events.push({ t: tp, tone: dPov[tp] < 0 ? "good" : "bad", area: "Poverty", text: `About ${Math.abs(dPov[tp] * 1000).toFixed(0)}k ${dPov[tp] < 0 ? "fewer" : "more"} children in relative poverty from ${YEARS[tp]}.` });
   const VA = visaAssess(S, SB, T, gdpPct, S.residents.map((r, t) => r - SB.residents[t]));
   events.push(...VA.events);
+  events.push(...finEvents(S, SB, YEARS));
   const SCA = scAssess(S, SB, T, YEARS);
   events.push(...SCA.events);
   events.sort((a, b) => a.t - b.t);
@@ -743,6 +777,7 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
     { area: "Law", label: "Diplomatic friction (0 to 10)", unit: "", base: SB.diplomatic[T], scen: S.diplomatic[T], higherIsBetter: false },
     { area: "Justice", label: "Sexual reoffences prevented (cumulative)", unit: "", base: SB.ccPrevented[T], scen: S.ccPrevented[T], higherIsBetter: true },
     ...VA.scores,
+    ...finScores(S, SB, T),
     ...SCA.scores,
     // Outcomes of spending in detail (subs.ts), marked so the scorecard can show only the ones that move
     ...METRICS.map((m) => ({ area: m.group, label: m.label, unit: m.unit, base: SB[`o_${m.id}`]?.[T] ?? m.base, scen: S[`o_${m.id}`]?.[T] ?? m.base, higherIsBetter: m.higher, detail: m.id })),
@@ -782,4 +817,5 @@ export const PRESETS: { name: string; note: string; levers: Partial<Levers> }[] 
   { name: "War economy", note: "Full mobilisation, selective conscription, £10bn more military aid to Ukraine and 20,000 troops deployed, during a Russia-NATO war in the Baltic.", levers: { warFooting: 2, conscription: 2, ukraineAid: 10, deployTroops: 20, geoShock: 2 } },
   { name: "Run the bubble and seizure cycle", note: "Prince's cycle in every new sector, taking failed firms by statute.", levers: { cycle: 2, cycleRoute: 1 } },
   { name: "Mandatory chemical suppression", note: "Mandatory treatment for serious sex offenders on release, staying in the ECHR.", levers: { chemCast: 2 } },
+  ...FIN_PRESETS,
 ];

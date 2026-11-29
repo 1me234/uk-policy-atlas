@@ -20,6 +20,7 @@ import { ActSearch, DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw } fr
 import { InDepth } from "../econ/InDepth";
 import { Host, PlaceMap, PlaceState } from "./Places";
 import { applyDeltas } from "../places/model";
+import { FinanceUI } from "../econ/FinanceUI";
 import { AidPicker, describeStatecraft, OwnershipPicker, StatecraftPanel } from "../world/StatecraftUI";
 import { GEO_OPTS } from "../sim/world";
 import { PlanTab } from "../plan/PlanUI";
@@ -81,8 +82,8 @@ const better = (s: Score) => { const d = s.scen - s.base; if (s.higherIsBetter =
 
 // ---------- Page ----------
 export default function Sandbox() {
-  const d = useData("fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects");
-  const B = useMemo(() => d && buildBaseline(...(d as [any, any, any, any, any, any, any, any])), [d]);
+  const d = useData("fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects", "spend_items");
+  const B = useMemo(() => d && buildBaseline(...(d as [any, any, any, any, any, any, any, any, any])), [d]);
   const P = useMemo(() => defaultParams() as ParamValues, []);
   const base = useMemo(() => B && simulate(B, ZERO, P), [B, P]);
   const [games, setGames] = useState<Game[]>(readGames);
@@ -134,7 +135,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
   const shocks = g.world ? g.shocks[t] ?? {} : {};
   const [draft, setDraft] = useState<Levers>(() => playerLevers(g.done ? { ...ZERO, ...g.turns.at(-1)?.levers } : g.draft ?? prev));
   const [ey, setEy] = useState(g.t);
-  const [tab, setTab] = useState<"state" | "charts" | "people" | "map" | "econ" | "world" | "plan" | "depts" | "record" | "saves">("state");
+  const [tab, setTab] = useState<"state" | "charts" | "people" | "map" | "econ" | "fin" | "world" | "plan" | "depts" | "record" | "saves">("state");
   // The UK map's plan for places: kept on the game; sending it moves this year's draft levers.
   const [places, setPlacesRaw] = useState<PlaceState>(() => (g as any).places ?? { plan: [], applied: {} });
   const setPlaces = (p: PlaceState) => { setPlacesRaw(p); patch({ places: p } as Partial<Game>); };
@@ -224,7 +225,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
               {l.opts ? <input type="range" min={l.min} max={l.max} step={1} value={draft[l.k]} onChange={(e) => set(l.k, +e.target.value)} onDoubleClick={() => set(l.k, prev[l.k])} aria-label={l.label} /> : <FreeRange min={bnd(l).min} max={bnd(l).max} step={l.step} value={draft[l.k]} onChange={(v) => set(l.k, v)} onReset={() => set(l.k, prev[l.k])} label={l.label} />}
             </div>}
           </React.Fragment>; })}
-        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Major projects</span>{Object.keys(draft.projects ?? {}).length > 0 && <span className="pill">{Object.keys(draft.projects ?? {}).length}</span>}</button>
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Projects, investments &amp; contracts</span>{Object.keys(draft.projects ?? {}).length > 0 && <span className="pill">{Object.keys(draft.projects ?? {}).length}</span>}</button>
         {open.projects && <ProjectPicker B={B} L={draft} setL={setDraft} />}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, subs: !o.subs }))} aria-expanded={!!open.subs}><span>{open.subs ? "▾" : "▸"} Spending in detail</span>{nSubs(draft) > 0 && <span className="pill">{nSubs(draft)}</span>}</button>
         {open.subs && <SubPicker B={B} L={draft} setL={setDraft} prev={prev} />}
@@ -253,7 +254,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           <ul style={{ margin: "0 0 8px", paddingLeft: 18, fontSize: 13 }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
           <Impact R={R} S={Rstay} />
         </Card>}
-        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["map", `UK map${places.plan.length ? ` (${places.plan.length})` : ""}`], ["econ", "Firms, prices and households"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["world", "Utilities, trade and defence"], ["depts", "Departments"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
+        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["map", `UK map${places.plan.length ? ` (${places.plan.length})` : ""}`], ["econ", "Firms, prices and households"], ["fin", "Taxes, the Bank and housing"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["world", "Utilities, trade and defence"], ["depts", "Departments"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
         {tab === "state" && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Scorecard" sub={done ? "Where you leave the country, against the path it was on." : `Now (${YEARS[t]}) and at the end of the term if policy stays as set, against the path the country was on.`}>
             <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">{YEARS[t]}</th>{!done && <th className="n">{YEARS.at(-1)}</th>}</tr></thead><tbody>
@@ -279,6 +280,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
         {tab === "depts" && <Card title={`Machinery of government, ${YEARS[t]}`}><MogPanel ops={mog} setOps={setMog} t={t} fd={fd} editable={!g.done}
           impact={(w, wo) => <MogImpact B={B} t={t} R1={runWith(turnsNow, laws, { mog: w, responses })} R0={runWith(turnsNow, laws, { mog: wo, responses })} />} /></Card>}
         {tab === "econ" && <InDepth R={R} R0={base} P={P} y={ey} setY={setEy} />}
+        {tab === "fin" && <FinanceUI R={R} R0={base} P={P} y={ey} setY={setEy} />}
         {tab === "world" && <StatecraftPanel R={R} R0={base} P={P} L={{ ...levers(draft), start: [...g.turns, { t, levers: levers(draft) }].filter((x) => x.levers.cycle).sort((a, b) => a.t - b.t)[0]?.t ?? t }} y={ey} setY={setEy} />}
         {tab === "plan" && <PlanTab R={R} R0={base} P={P} now={t} missions={g.missions ?? []} setMissions={(m) => save({ ...g, missions: m })} editable={!g.done} sig={JSON.stringify([g.turns, draft, g.laws, g.mog, g.responses])}
           run={(PP) => { const b = simulate(B, ZERO, PP), tn = gameTurns(g.done ? g.turns : [...turnsBefore, { t, levers: levers(draft) }], { mog, responses }, fd); return [LE ? runWithLaws(B, tn, PP, laws, LE.E, LE.find, b) : simulateSchedule(B, tn, PP, b), b]; }} />}

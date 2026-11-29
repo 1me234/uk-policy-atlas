@@ -1,7 +1,7 @@
 import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { cssVar, fmt, useData } from "../lib";
+import { cssVar, fmt, load, ramp, useData } from "../lib";
 import { esc, useLeaflet } from "../map";
 import { Card, Loading, Page, Stat, Table } from "../ui";
 
@@ -19,6 +19,28 @@ export default function InfraMap() {
   const [maxYear, setMaxYear] = useState(2026);
   const [onlyDated, setOnlyDated] = useState(false);
   const [rail, setRail] = useState(false);
+  const [money, setMoney] = useState<"" | "pipeline" | "contracts">(() => /money=contracts/.test(location.hash) ? "contracts" : /money=pipeline/.test(location.hash) ? "pipeline" : "");
+  const [byRegion, setByRegion] = useState<{ pipeline: Record<string, number>; contracts: Record<string, number>; geo: any; n: Record<string, number> } | null>(null);
+  const moneyLayer = useRef<L.Layer | null>(null);
+  useEffect(() => {
+    if (!money || byRegion) return;
+    Promise.all([load("infra_pipeline"), load("contracts_live"), load("geo_region")]).then(([pl, cl, geo]: any[]) => {
+      const pipeline: Record<string, number> = {}, n: Record<string, number> = {};
+      for (const x of pl.items) if (x.in_parent !== "Yes" && x.region) { pipeline[x.region] = (pipeline[x.region] || 0) + (x.cost10_m || 0) * 1e6; n[x.region] = (n[x.region] || 0) + 1; }
+      setByRegion({ pipeline, n, contracts: Object.fromEntries(cl.by_region.map((r: any) => [r[0], r[3]])), geo });
+    });
+  }, [money, byRegion]);
+  useEffect(() => {
+    moneyLayer.current?.remove(); moneyLayer.current = null;
+    if (!map.current || !money || !byRegion) return;
+    const v = money === "pipeline" ? byRegion.pipeline : byRegion.contracts;
+    const vals = byRegion.geo.features.map((f: any) => v[f.properties.name] || 0), mx = Math.max(...vals), mn = Math.min(...vals);
+    moneyLayer.current = L.geoJSON(byRegion.geo, {
+      style: (f: any) => ({ fillColor: ramp(((v[f.properties.name] || 0) - mn) / Math.max(1, mx - mn) * 0.999), fillOpacity: 0.55, color: "#fff", weight: 1 }),
+      onEachFeature: (f: any, l) => l.bindPopup(`<b>${esc(f.properties.name)}</b><br>${money === "pipeline" ? `Planned infrastructure investment over ten years: ${esc(fmt.gbp(v[f.properties.name] || 0))} across ${esc(byRegion.n[f.properties.name] || 0)} pipeline projects and programmes (NISTA, March 2026)<br><a href="#/projects?tab=pipeline&region=${encodeURIComponent(f.properties.name)}">See them</a>` : `Contracts in force: ${esc(fmt.gbp(v[f.properties.name] || 0))} a year<br><a href="#/contracts?region=${encodeURIComponent(f.properties.name)}">See them</a>`}`),
+    }).addTo(map.current);
+    (moneyLayer.current as any).bringToBack?.();
+  }, [money, byRegion, map.current]);
   const st = useMemo(() => (d ? (d[1] as any).stations.map((r: any[]) => Object.fromEntries((d[1] as any).fields.map((k: string, i: number) => [k, r[i]]))) : []), [d]);
   const assets = d ? (d[0] as any).assets as any[] : [];
   const types = useMemo(() => Object.entries(assets.reduce((a: any, x) => ((a[x.type] = (a[x.type] || 0) + 1), a), {})).sort((a: any, b: any) => b[1] - a[1]) as [string, number][], [assets]);
@@ -59,6 +81,7 @@ export default function InfraMap() {
       <div className="controls">
         {types.map(([t, n]) => <button key={t} className={`seg ${on.has(t) ? "on" : ""}`} onClick={() => toggle(t)} style={on.has(t) ? { background: TYPE_COLORS[t], borderColor: TYPE_COLORS[t] } : {}}>{t} ({fmt.n(n)})</button>)}
       </div>
+      <div className="controls"><span className="muted">Money by region (England):</span><button className={`seg ${money === "pipeline" ? "on" : ""}`} onClick={() => setMoney(money === "pipeline" ? "" : "pipeline")}>Planned investment, next ten years (NISTA pipeline)</button><button className={`seg ${money === "contracts" ? "on" : ""}`} onClick={() => setMoney(money === "contracts" ? "" : "contracts")}>Contracts in force, a year</button>{money && byRegion && <span className="muted">Darker is more. Scotland {fmt.gbp((money === "pipeline" ? byRegion.pipeline : byRegion.contracts)["Scotland"] || 0)}, Wales {fmt.gbp((money === "pipeline" ? byRegion.pipeline : byRegion.contracts)["Wales"] || 0)}, Northern Ireland {fmt.gbp((money === "pipeline" ? byRegion.pipeline : byRegion.contracts)["Northern Ireland"] || 0)}; much is national and has no region.</span>}</div>
       <div className="controls"><button className={`seg ${rail ? "on" : ""}`} onClick={() => setRail(!rail)}>Rail passengers by station (ORR, sized by use; green above 2019-20 level, amber 80-100%, red below 80%)</button></div>
       <div className="controls">
         <label>Built by <b>{maxYear}</b> <input type="range" min={1800} max={2026} value={maxYear} onChange={(e) => setMaxYear(+e.target.value)} style={{ width: 280, verticalAlign: "middle" }} /></label>

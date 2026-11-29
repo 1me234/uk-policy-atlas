@@ -15,6 +15,7 @@ import { gameTurns } from "../sim/game";
 import { simulateSchedule } from "../sim/campaign";
 import { MogPanel } from "../mog/MogUI";
 import { InDepth } from "../econ/InDepth";
+import { FinanceUI } from "../econ/FinanceUI";
 import { AidPicker, nStatecraft, OwnershipPicker, StatecraftPanel } from "../world/StatecraftUI";
 import { PlanTab } from "../plan/PlanUI";
 import { Mission, PRESET_MISSIONS } from "../plan/missions";
@@ -36,13 +37,13 @@ const sign = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.ab
 const bn = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}£${Math.abs(v).toFixed(1)}bn`;
 
 export default function Simulate() {
-  const d = useData("fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects");
+  const d = useData("fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects", "spend_items");
   const init = useMemo(fromHash, []);
   const [name, setName] = useState(init?.name ?? "My scenario");
   const [L, setL] = useState<Levers>({ ...ZERO, ...(init?.levers ?? {}) });
   const [over, setOver] = useState<Partial<ParamValues>>(init?.params ?? {});
   const [yr, setYr] = useState(YEARS.indexOf(RULE_YEAR));
-  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "map" | "econ" | "world" | "plan" | "depts" | "params">("overview");
+  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "map" | "econ" | "fin" | "world" | "plan" | "depts" | "params">("overview");
   // The UK map's plan for places in the simulator, saved in this browser; sending it moves the levers.
   const [places, setPlacesRaw] = useState<PlaceState>(() => { try { return JSON.parse(localStorage.getItem("atlas-places-sim") || "") ?? { plan: [], applied: {} }; } catch { return { plan: [], applied: {} }; } });
   const setPlaces = (p: PlaceState) => { setPlacesRaw(p); try { localStorage.setItem("atlas-places-sim", JSON.stringify(p)); } catch {} };
@@ -50,7 +51,7 @@ export default function Simulate() {
   const [saved, setSaved] = useState<Scenario[]>(readSaved);
   const [copied, setCopied] = useState(false);
   useEffect(() => { try { localStorage.setItem(LS, JSON.stringify(saved)); } catch {} }, [saved]);
-  const B = useMemo(() => d && buildBaseline(...(d as [any, any, any, any, any, any, any, any])), [d]);
+  const B = useMemo(() => d && buildBaseline(...(d as [any, any, any, any, any, any, any, any, any])), [d]);
   const P = useMemo(() => ({ ...defaultParams(), ...over }) as ParamValues, [over]);
   const LE = useLawEffects();
   const [book] = useBook();
@@ -101,7 +102,7 @@ export default function Simulate() {
             {l.help && <div className="muted lever-help">{l.help}</div>}
           </div>}
         </React.Fragment>; })}
-        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Major projects</span>{nProj > 0 && <span className="pill">{nProj}</span>}</button>
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Projects, investments &amp; contracts</span>{nProj > 0 && <span className="pill">{nProj}</span>}</button>
         {open.projects && <ProjectPicker B={B} L={L} setL={setL} />}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, subs: !o.subs }))} aria-expanded={!!open.subs}><span>{open.subs ? "▾" : "▸"} Spending in detail</span>{nSubs(L) > 0 && <span className="pill">{nSubs(L)}</span>}</button>
         {open.subs && <SubPicker B={B} L={L} setL={setL} />}
@@ -116,7 +117,7 @@ export default function Simulate() {
         <Headline R={R} B={B} yr={yr} />
         {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} impact={impactOf} /></Card>}
         <div className="controls" style={{ marginTop: 14 }}>
-          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["map", `UK map${places.plan.length ? ` (${places.plan.length})` : ""}`], ["econ", "Firms, prices and households"], ["world", "Utilities, trade and defence"], ["plan", "Delivery, missions and uncertainty"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
+          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["map", `UK map${places.plan.length ? ` (${places.plan.length})` : ""}`], ["econ", "Firms, prices and households"], ["fin", "Taxes, the Bank and housing"], ["world", "Utilities, trade and defence"], ["plan", "Delivery, missions and uncertainty"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
           {(tab === "system") && <label className="muted" style={{ marginLeft: "auto" }}>Year <select value={yr} onChange={(e) => setYr(+e.target.value)}>{YEARS.map((y, i) => <option key={y} value={i}>{y}{i > LAST_FORECAST ? " (extrapolated)" : ""}</option>)}</select></label>}
         </div>
         {tab === "overview" && <Overview R={R} />}
@@ -131,6 +132,7 @@ export default function Simulate() {
         {tab === "depts" && fd && <Card title="Machinery of government" sub={`Changes take effect in ${YEARS[L.start]}, the year your policy starts. Saved in this browser.`}><MogPanel ops={mog} setOps={setMog} t={L.start} fd={fd}
           impact={(w, wo) => <div className="card" style={{ padding: "8px 10px" }}><ImpactBreakdown B={B} R1={runOps(w)!} R0={runOps(wo)!} t={L.start} compact /></div>} /></Card>}
         {tab === "econ" && base && <InDepth R={R} R0={base} P={P} y={yr} setY={setYr} />}
+        {tab === "fin" && base && <FinanceUI R={R} R0={base} P={P} y={yr} setY={setYr} />}
         {tab === "world" && base && <StatecraftPanel R={R} R0={base} P={P} L={L} y={yr} setY={setYr} />}
         {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Who this plan affects" sub={`In ${YEARS[yr]}, against the baseline. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base!} y={yr} pop={pop.uk} /></Card>
@@ -163,20 +165,34 @@ function Headline({ R, B }: { R: Result; B: Baseline; yr: number }) {
   return <div className="grid g3">{items.map((x) => <div key={x.l} className="card stat"><div className="v" style={{ color: x.c, fontSize: 22 }}>{x.v}</div><div className="l">{x.l}</div><div className="d muted">{x.d}</div></div>)}</div>;
 }
 
+const SRC_LABEL: Record<string, string> = { gmpp: "Major projects", pipeline: "Infrastructure pipeline", invest: "Investment commitments", contract: "Contracts in force" };
 export function ProjectPicker({ B, L, setL }: { B: Baseline; L: Levers; setL: (f: (l: Levers) => Levers) => void }) {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(""); const [src, setSrc] = useState<string>(""); const [dept, setDept] = useState(""); const [onlyOn, setOnlyOn] = useState(false); const [max, setMax] = useState(60);
   const P = L.projects ?? {};
   const setP = (id: string, v: number) => setL((l) => { const p = { ...(l.projects ?? {}) }; if (v) p[id] = v; else delete p[id]; return { ...l, projects: p }; });
-  const rows = B.projects.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()) || p.dept.toLowerCase().includes(q.toLowerCase()));
+  const depts = useMemo(() => [...new Set(B.projects.filter((p) => !src || p.src === src).map((p) => p.dept))].filter(Boolean).sort(), [B, src]);
+  const rows = useMemo(() => { const t = q.toLowerCase(); return B.projects.filter((p) => (!src || p.src === src) && (!dept || p.dept === dept) && (!onlyOn || P[p.id]) && (!t || `${p.name} ${p.dept} ${p.sector ?? ""}`.toLowerCase().includes(t))); }, [B, q, src, dept, onlyOn, P]);
+  const counts = useMemo(() => Object.fromEntries(Object.keys(SRC_LABEL).map((k) => [k, B.projects.filter((p) => p.src === k)])), [B]);
+  const tot = (xs: typeof B.projects) => xs.reduce((a, p) => a + p.fy, 0);
   return <div style={{ fontSize: 12.5 }}>
-    <div className="muted" style={{ margin: "4px 0 6px" }}>Infrastructure projects in the Government Major Projects Portfolio, with this year's forecast spend. Cutting or cancelling one saves its spending but loses its contribution to growth; prison and housing projects also change places and homes.</div>
-    <input type="search" placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "100%", boxSizing: "border-box", marginBottom: 6 }} />
-    <div style={{ maxHeight: 320, overflowY: "auto" }}>{rows.map((p) => <div key={p.id} className={`lever ${P[p.id] ? "on" : ""}`}>
-      <div className="lever-head"><span>{p.name.replace(/\b([A-Z])([A-Z]+)\b/g, (_, a, b) => a + b.toLowerCase())}</span><span className="lever-v">£{p.fy.toFixed(2)}bn/yr</span></div>
-      <div className="controls" style={{ margin: "3px 0 0", justifyContent: "space-between" }}><span className="muted">{p.dept}{p.dca ? <> · <span className={`pill ${p.dca.split(/[ /]/)[0].toUpperCase()}`}>{p.dca.slice(0, 12)}</span></> : null}</span>
+    <div className="muted" style={{ margin: "4px 0 6px" }}>Everything the state is currently spending on that can be named: {B.projects.length.toLocaleString()} lines worth £{tot(B.projects).toFixed(0)}bn a year. Cutting or cancelling one saves its spending; capital items (marked "invest") also lose their contribution to growth, and prison and housing projects change places and homes. Cancelling costs a break fee in the first year. The sources overlap in places (a big scheme can appear as a major project, in the pipeline and as a contract), so pick one line per scheme.</div>
+    <div className="controls" style={{ margin: "0 0 6px", flexWrap: "wrap", gap: 4 }}>
+      <button className={`seg ${!src ? "on" : ""}`} onClick={() => { setSrc(""); setDept(""); }}>All</button>
+      {Object.entries(SRC_LABEL).map(([k, l]) => counts[k].length ? <button key={k} className={`seg ${src === k ? "on" : ""}`} onClick={() => { setSrc(k); setDept(""); }} title={`£${tot(counts[k]).toFixed(1)}bn a year`}>{l} ({counts[k].length.toLocaleString()})</button> : null)}
+    </div>
+    <div className="controls" style={{ margin: "0 0 6px", gap: 6 }}>
+      <input type="search" placeholder="Search name, department, sector" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 120 }} />
+      <select value={dept} onChange={(e) => setDept(e.target.value)} style={{ maxWidth: 150 }}><option value="">All bodies</option>{depts.map((x) => <option key={x}>{x}</option>)}</select>
+      <label className="check"><input type="checkbox" checked={onlyOn} onChange={(e) => setOnlyOn(e.target.checked)} /> Changed</label>
+    </div>
+    <div className="muted" style={{ marginBottom: 4 }}>{rows.length.toLocaleString()} lines, £{tot(rows).toFixed(1)}bn a year</div>
+    <div style={{ maxHeight: 360, overflowY: "auto" }}>{rows.slice(0, max).map((p) => <div key={p.id} className={`lever ${P[p.id] ? "on" : ""}`}>
+      <div className="lever-head"><span title={p.note}>{p.name.replace(/\b([A-Z])([A-Z]+)\b/g, (_, a, b) => a + b.toLowerCase())}</span><span className="lever-v">£{p.fy >= 0.1 ? p.fy.toFixed(2) + "bn" : (p.fy * 1000).toFixed(0) + "m"}/yr</span></div>
+      <div className="controls" style={{ margin: "3px 0 0", justifyContent: "space-between" }}><span className="muted">{SRC_LABEL[p.src].replace(/s$/, "").replace("Contracts in force", "Contract")} · {p.dept}{p.cap ? " · invest" : ""}{p.dca ? <> · <span className={`pill ${p.dca.split(/[ /]/)[0].toUpperCase()}`}>{p.dca.slice(0, 12)}</span></> : null}</span>
         <select value={P[p.id] ?? 0} onChange={(e) => setP(p.id, +e.target.value)} style={{ padding: "2px 6px", fontSize: 12 }}>
-          <option value={0}>As planned</option><option value={-100}>Cancel</option><option value={-50}>Scale back by half</option><option value={50}>Expand by half</option><option value={100}>Double</option></select></div>
-    </div>)}</div>
+          <option value={0}>As planned</option><option value={-100}>Cancel</option><option value={-50}>Scale back by half</option><option value={-25}>Cut a quarter</option><option value={25}>Expand a quarter</option><option value={50}>Expand by half</option><option value={100}>Double</option></select></div>
+    </div>)}
+    {rows.length > max && <button className="seg" style={{ margin: 6 }} onClick={() => setMax((m) => m + 200)}>Show {Math.min(200, rows.length - max)} more of {(rows.length - max).toLocaleString()}</button>}</div>
   </div>;
 }
 
