@@ -313,7 +313,7 @@
 },
 {
 "file": "contracts_live",
-"bytes": 12200881,
+"bytes": 12657778,
 "source": "Contracts Finder (award notices since 2015) and Find a Tender (since 2021), contracts in force on 2026-11-29",
 "url": "https://www.contractsfinder.service.gov.uk/",
 "more_sources": [],
@@ -326,7 +326,7 @@
 },
 {
 "name": "rows",
-"n": 25457,
+"n": 26367,
 "fields": []
 },
 {
@@ -374,7 +374,7 @@
 },
 {
 "file": "contracts_live_small",
-"bytes": 13091069,
+"bytes": 13498837,
 "source": "Contracts Finder (award notices since 2015) and Find a Tender (since 2021), contracts in force on 2026-11-29",
 "url": "https://www.contractsfinder.service.gov.uk/",
 "more_sources": [],
@@ -387,7 +387,7 @@
 },
 {
 "name": "rows",
-"n": 41087,
+"n": 42337,
 "fields": []
 }
 ],
@@ -2050,7 +2050,7 @@
 },
 {
 "file": "spend_items",
-"bytes": 797215,
+"bytes": 830514,
 "source": "NISTA Infrastructure Pipeline (March 2026), curated investment commitments, and contracts in force worth \u00a310m+ a year",
 "url": null,
 "more_sources": [],
@@ -2058,7 +2058,7 @@
 "tables": [
 {
 "name": "items",
-"n": 2508,
+"n": 2608,
 "fields": [
 "id",
 "name",
