@@ -11,9 +11,9 @@ Live site: https://1me234.github.io/uk-policy-atlas/ (deployed from `main` by Gi
 | Overview, Findings & plan | Headline numbers; findings computed from the data; IfG service ratings; a strategy workbench you can export as Markdown | All of the below |
 | Policy history | 20 landmark policies: context, what changed, effects, and charts of the cost and outcome data that track them | Curated, with citations; charts from the datasets below |
 | Spending & fiscal | Spending by department, function and economic category; 1900+ debt and deficit series | HMT PESA 2025, OBR databank |
-| Contracts & suppliers | 12 months of award notices, biggest buyers and suppliers | Contracts Finder (OCDS) |
+| Contracts & suppliers | Every contract in force today (about 100,000), searchable and filterable by buyer type, sector, region, value and end date, with CSV download; biggest suppliers and buyers; last 12 months of awards | Find a Tender (all awards since 2021) and Contracts Finder (OCDS APIs) |
 | Departments & civil service | Staff, grades, pay, location, budgets and arm's-length bodies per department | Civil Service Statistics 2025, PESA, GOV.UK |
-| Major projects | 189 projects with delivery-confidence ratings, costs, benefits and narratives | NISTA Annual Report 2025-26 |
+| Projects & investment | 189 major projects with delivery-confidence ratings; the 734-line NISTA ten-year infrastructure pipeline with yearly cost profiles; 41 headline investment commitments (Spending Review 2025, National Wealth Fund, GB Energy) | NISTA Annual Report 2025-26, NISTA Infrastructure Pipeline (March 2026), SR2025, NWF accounts |
 | Foreign affairs & defence | UK aid by department, country, sector and project (2017-2024); defence and intelligence spending and projects | FCDO Statistics on International Development, PESA, NISTA |
 | Infrastructure map | 2,583 rail stations with passenger numbers 1997-2026; ~26,000 assets (roads, rail, reservoirs, power, ports, hospitals...) with build dates, cost and parent scheme where known | ORR station usage, Wikidata |
 | Councils | Choropleth of 2025-26 outturn per head, reserves, SEND (DSG) deficits, EHC plans and their timeliness, exceptional financial support, benefit spending per resident, debt costs | MHCLG Revenue Outturn, DfE EHC plans, ONS population and boundaries |

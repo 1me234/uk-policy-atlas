@@ -7,10 +7,10 @@ import { actUrl } from "./Laws";
 import { scenarioLink } from "./Simulate";
 
 // ---------- The index ----------
-type Kind = "dataset" | "page" | "model" | "lever" | "param" | "preset" | "act" | "bill" | "project" | "org" | "research" | "history" | "backlog" | "draft" | "scenario" | "campaign" | "law" | "mine";
+type Kind = "dataset" | "page" | "model" | "lever" | "param" | "preset" | "act" | "bill" | "project" | "pipeline" | "investment" | "contract" | "org" | "research" | "history" | "backlog" | "draft" | "scenario" | "campaign" | "law" | "mine";
 const KINDS: [Kind, string][] = [
   ["dataset", "Datasets"], ["page", "Atlas pages"], ["model", "Models"], ["lever", "Simulator levers"], ["param", "Model parameters"], ["preset", "Preset scenarios"],
-  ["act", "Acts"], ["bill", "Bills"], ["project", "Major projects"], ["org", "Government bodies"], ["research", "Research and scrutiny"], ["history", "Policy history"],
+  ["act", "Acts"], ["bill", "Bills"], ["project", "Major projects"], ["pipeline", "Pipeline schemes"], ["investment", "Investment commitments"], ["contract", "Big contracts"], ["org", "Government bodies"], ["research", "Research and scrutiny"], ["history", "Policy history"],
   ["backlog", "Data still to add"], ["draft", "My drafts"], ["scenario", "My scenarios"], ["campaign", "My campaigns"], ["law", "My law changes"], ["mine", "My own items"],
 ];
 const ORDER = Object.fromEntries(KINDS.map(([k], i) => [k, i])) as Record<Kind, number>;
@@ -30,8 +30,8 @@ const subj = (xs: string[]) => [...new Set(xs.map((x) => SUBJ[x] ?? (AREAS.inclu
 const LEVER_SUBJ: Record<string, string[]> = { "Asylum and borders": [AREAS[9]], "Immigration and nationality law": [AREAS[9], AREAS[12]], Tax: [AREAS[3]], "Health and care": [AREAS[0]], "Schools and children": [AREAS[1]], "Social security": [AREAS[2]], "Councils and housing": [AREAS[4], AREAS[5]], Justice: [AREAS[8]], "Defence, investment and other spending": [AREAS[10], AREAS[6]], "Machinery of government": [AREAS[12]], "Shocks and population": [AREAS[3], AREAS[9]] };
 const projSubj = (c: string) => /military|defen/i.test(c) ? [AREAS[10]] : /infra|construct/i.test(c) ? [AREAS[6]] : [AREAS[12]];
 const MODELS = [
-  { id: "simulate", title: "Policy simulator", href: "#/simulate", sub: "Ten-year model of tax, spending, services, the economy and the public finances", subjects: [AREAS[3], AREAS[0], AREAS[1], AREAS[2]], data: ["fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects"] },
-  { id: "sandbox", title: "Sandbox campaign", href: "#/sandbox", sub: "Play ten years from today's data, setting policy each year", subjects: [AREAS[3]], data: ["fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects"] },
+  { id: "simulate", title: "Policy simulator", href: "#/simulate", sub: "Ten-year model of tax, spending, services, the economy and the public finances", subjects: [AREAS[3], AREAS[0], AREAS[1], AREAS[2]], data: ["fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects", "spend_items"] },
+  { id: "sandbox", title: "Sandbox campaign", href: "#/sandbox", sub: "Play ten years from today's data, setting policy each year", subjects: [AREAS[3]], data: ["fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects", "spend_items"] },
   { id: "migration", title: "Asylum, removals and immigration law", href: "#/migration?tab=levers", sub: "Asylum stock and flow model with enforcement, ECHR, settlement, citizenship deprivation, entry and sentencing levers, inside the policy simulator", subjects: [AREAS[9], AREAS[8], AREAS[12]], data: ["migration"] },
   { id: "cycle", title: "Bubble, seizure and relocation cycle", href: "#/lab?m=cycle", sub: "Model lab: a state-orchestrated cycle across sectors", subjects: [AREAS[11], AREAS[3]], data: [] },
   { id: "reorg", title: "Civil service reorganisation", href: "#/lab?m=reorg", sub: "Model lab: mergers, relocation, spans of control and automation, as a Monte Carlo", subjects: [AREAS[12]], data: ["civil_service"] },
@@ -50,7 +50,7 @@ const PALETTE = ["#2a6f97", "#c44536", "#5a8f29", "#b5838d", "#e09f3e", "#6d597a
 const newId = () => Math.random().toString(36).slice(2, 9);
 
 export default function Hub() {
-  const d = useData("hub", "legislation", "legislation_landmarks", "major_projects", "organisations", "organisations_catalogue", "policy_history", "datasets_backlog");
+  const d = useData("hub", "legislation", "legislation_landmarks", "major_projects", "organisations", "organisations_catalogue", "policy_history", "datasets_backlog", "infra_pipeline", "investments", "spend_items");
   const [U, setU] = useState<HubUser>(() => ({ cats: [], items: {}, mine: [], ...read(LS, {}) }));
   useEffect(() => { try { localStorage.setItem(LS, JSON.stringify(U)); } catch {} }, [U]);
   const [q, setQ] = useState(() => decodeURIComponent((location.hash.match(/[?&]q=([^&]+)/) || [])[1] || ""));
@@ -64,7 +64,7 @@ export default function Hub() {
 
   const items = useMemo(() => {
     if (!d) return null;
-    const [hub, leg, marks, mp, orgs, cat, hist, back] = d as any[];
+    const [hub, leg, marks, mp, orgs, cat, hist, back, pl, inv, si] = d as any[];
     const out: Item[] = [];
     const push = (x: Omit<Item, "hay" | "links" | "subjects"> & { links?: string[]; subjects?: string[]; extra?: string }) =>
       out.push({ ...x, links: x.links ?? [], subjects: x.subjects ?? [], hay: `${x.title} ${x.sub ?? ""} ${x.extra ?? ""}`.toLowerCase() });
@@ -94,6 +94,10 @@ export default function Hub() {
     for (const b of leg.bills) push({ key: `bill:${b.id}`, kind: "bill", title: b.t, sub: `${b.type} bill · ${b.stage} (${b.house}) · updated ${b.updated}`, ext: `https://bills.parliament.uk/bills/${b.id}`, href: `#/laws?tab=bills&q=${encodeURIComponent(b.t)}`, subjects: b.a ?? [] });
     // The state
     for (const p of mp.projects) push({ key: `project:${p.id}`, kind: "project", title: p.name, sub: `${p.department} · ${p.category}${p.dca_nista || p.dca_sro ? ` · ${p.dca_nista || p.dca_sro}` : ""}${p.whole_life_cost_m ? ` · ${fmt.gbp(p.whole_life_cost_m, "m")}` : ""}`, href: `#/projects/${encodeURIComponent(p.id)}`, subjects: projSubj(p.category), links: ["dataset:major_projects"], extra: p.description });
+    const secSubj = (sec: string) => /defen/i.test(sec ?? "") ? [AREAS[10]] : /health/i.test(sec ?? "") ? [AREAS[0]] : /educ|school/i.test(sec ?? "") ? [AREAS[1]] : [AREAS[6]];
+    for (const x of pl.items) if (x.in_parent !== "Yes") push({ key: `pipeline:${x.id}`, kind: "pipeline", title: x.name, sub: `${x.provider ?? ""} · ${x.sector ?? ""}${x.region ? ` · ${x.region}` : ""}${x.status ? ` · ${x.status}` : ""}${x.cost10_m ? ` · ${fmt.gbp(x.cost10_m, "m")} over ten years` : ""}`, href: `#/projects?tab=pipeline`, subjects: secSubj(x.sector), links: ["dataset:infra_pipeline"], extra: `${x.description ?? ""} ${x.client ?? ""} ${x.la ?? ""}` });
+    for (const x of inv.investments) push({ key: `investment:${x.id}`, kind: "investment", title: x.name, sub: `${x.body} · ${x.type} · ${fmt.gbp(x.amount_bn, "bn")} ${x.from === x.to ? x.from : `${x.from} to ${x.to}`}`, href: "#/projects?tab=invest", ext: x.source.url, subjects: secSubj(x.sector), links: ["dataset:investments", ...(x.gmpp ? [`project:${x.gmpp}`] : [])], extra: x.note, body: <p>{x.note}</p> });
+    for (const x of si.items) if (x.src === "contract") push({ key: `contract:${x.id}`, kind: "contract", title: x.name, sub: `${x.dept} · ${x.sector} · ${fmt.gbp(x.fy, "bn")} a year`, href: `#/contracts?q=${encodeURIComponent(x.name.slice(0, 60))}`, subjects: [AREAS[3]], links: ["dataset:contracts_live"], extra: x.note });
     for (const o of orgs.organisations) push({ key: `org:${o.id}`, kind: "org", title: o.name, sub: `${o.format}${o.acronym ? ` · ${o.acronym}` : ""}${o.status !== "live" ? ` · ${o.status}` : ""}`, ext: o.url, href: "#/departments", subjects: [AREAS[12]], links: [...(o.parents ?? []), ...(o.superseded_by ?? [])].map((x: string) => `org:${x}`) });
     for (const o of cat.organisations) push({ key: `research:${o.name}`, kind: "research", title: o.name, sub: `${o.type} · ${o.publishes ?? ""}`, ext: o.url, href: "#/sources", subjects: subj(o.domains) });
     for (const p of hist.policies) push({ key: `history:${p.year}:${p.title}`, kind: "history", title: `${p.title} (${p.year})`, sub: p.context, href: "#/history", year: p.year, subjects: subj([p.domain]), extra: `${p.change ?? ""} ${p.effect ?? ""}` });

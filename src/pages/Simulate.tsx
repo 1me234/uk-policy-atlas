@@ -23,7 +23,7 @@ const sign = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.ab
 const bn = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}£${Math.abs(v).toFixed(1)}bn`;
 
 export default function Simulate() {
-  const d = useData("fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects");
+  const d = useData("fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects", "spend_items");
   const init = useMemo(fromHash, []);
   const [name, setName] = useState(init?.name ?? "My scenario");
   const [L, setL] = useState<Levers>({ ...ZERO, ...(init?.levers ?? {}) });
@@ -34,7 +34,7 @@ export default function Simulate() {
   const [saved, setSaved] = useState<Scenario[]>(readSaved);
   const [copied, setCopied] = useState(false);
   useEffect(() => { try { localStorage.setItem(LS, JSON.stringify(saved)); } catch {} }, [saved]);
-  const B = useMemo(() => d && buildBaseline(...(d as [any, any, any, any, any, any, any, any])), [d]);
+  const B = useMemo(() => d && buildBaseline(...(d as [any, any, any, any, any, any, any, any, any])), [d]);
   const P = useMemo(() => ({ ...defaultParams(), ...over }) as ParamValues, [over]);
   const LE = useLawEffects();
   const [book] = useBook();
@@ -78,7 +78,7 @@ export default function Simulate() {
             {l.help && <div className="muted lever-help">{l.help}</div>}
           </div>}
         </React.Fragment>; })}
-        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Major projects</span>{nProj > 0 && <span className="pill">{nProj}</span>}</button>
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Projects, investments &amp; contracts</span>{nProj > 0 && <span className="pill">{nProj}</span>}</button>
         {open.projects && <ProjectPicker B={B} L={L} setL={setL} />}
         <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Double-click a slider to reset it.</div>
       </aside>
@@ -126,20 +126,34 @@ function Headline({ R, B }: { R: Result; B: Baseline; yr: number }) {
   return <div className="grid g3">{items.map((x) => <div key={x.l} className="card stat"><div className="v" style={{ color: x.c, fontSize: 22 }}>{x.v}</div><div className="l">{x.l}</div><div className="d muted">{x.d}</div></div>)}</div>;
 }
 
+const SRC_LABEL: Record<string, string> = { gmpp: "Major projects", pipeline: "Infrastructure pipeline", invest: "Investment commitments", contract: "Contracts in force" };
 export function ProjectPicker({ B, L, setL }: { B: Baseline; L: Levers; setL: (f: (l: Levers) => Levers) => void }) {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(""); const [src, setSrc] = useState<string>(""); const [dept, setDept] = useState(""); const [onlyOn, setOnlyOn] = useState(false); const [max, setMax] = useState(60);
   const P = L.projects ?? {};
   const setP = (id: string, v: number) => setL((l) => { const p = { ...(l.projects ?? {}) }; if (v) p[id] = v; else delete p[id]; return { ...l, projects: p }; });
-  const rows = B.projects.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()) || p.dept.toLowerCase().includes(q.toLowerCase()));
+  const depts = useMemo(() => [...new Set(B.projects.filter((p) => !src || p.src === src).map((p) => p.dept))].filter(Boolean).sort(), [B, src]);
+  const rows = useMemo(() => { const t = q.toLowerCase(); return B.projects.filter((p) => (!src || p.src === src) && (!dept || p.dept === dept) && (!onlyOn || P[p.id]) && (!t || `${p.name} ${p.dept} ${p.sector ?? ""}`.toLowerCase().includes(t))); }, [B, q, src, dept, onlyOn, P]);
+  const counts = useMemo(() => Object.fromEntries(Object.keys(SRC_LABEL).map((k) => [k, B.projects.filter((p) => p.src === k)])), [B]);
+  const tot = (xs: typeof B.projects) => xs.reduce((a, p) => a + p.fy, 0);
   return <div style={{ fontSize: 12.5 }}>
-    <div className="muted" style={{ margin: "4px 0 6px" }}>Infrastructure projects in the Government Major Projects Portfolio, with this year's forecast spend. Cutting or cancelling one saves its spending but loses its contribution to growth; prison and housing projects also change places and homes.</div>
-    <input type="search" placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "100%", boxSizing: "border-box", marginBottom: 6 }} />
-    <div style={{ maxHeight: 320, overflowY: "auto" }}>{rows.map((p) => <div key={p.id} className={`lever ${P[p.id] ? "on" : ""}`}>
-      <div className="lever-head"><span>{p.name.replace(/\b([A-Z])([A-Z]+)\b/g, (_, a, b) => a + b.toLowerCase())}</span><span className="lever-v">£{p.fy.toFixed(2)}bn/yr</span></div>
-      <div className="controls" style={{ margin: "3px 0 0", justifyContent: "space-between" }}><span className="muted">{p.dept}{p.dca ? <> · <span className={`pill ${p.dca.split(/[ /]/)[0].toUpperCase()}`}>{p.dca.slice(0, 12)}</span></> : null}</span>
+    <div className="muted" style={{ margin: "4px 0 6px" }}>Everything the state is currently spending on that can be named: {B.projects.length.toLocaleString()} lines worth £{tot(B.projects).toFixed(0)}bn a year. Cutting or cancelling one saves its spending; capital items (marked "invest") also lose their contribution to growth, and prison and housing projects change places and homes. Cancelling costs a break fee in the first year. The sources overlap in places (a big scheme can appear as a major project, in the pipeline and as a contract), so pick one line per scheme.</div>
+    <div className="controls" style={{ margin: "0 0 6px", flexWrap: "wrap", gap: 4 }}>
+      <button className={`seg ${!src ? "on" : ""}`} onClick={() => { setSrc(""); setDept(""); }}>All</button>
+      {Object.entries(SRC_LABEL).map(([k, l]) => counts[k].length ? <button key={k} className={`seg ${src === k ? "on" : ""}`} onClick={() => { setSrc(k); setDept(""); }} title={`£${tot(counts[k]).toFixed(1)}bn a year`}>{l} ({counts[k].length.toLocaleString()})</button> : null)}
+    </div>
+    <div className="controls" style={{ margin: "0 0 6px", gap: 6 }}>
+      <input type="search" placeholder="Search name, department, sector" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 120 }} />
+      <select value={dept} onChange={(e) => setDept(e.target.value)} style={{ maxWidth: 150 }}><option value="">All bodies</option>{depts.map((x) => <option key={x}>{x}</option>)}</select>
+      <label className="check"><input type="checkbox" checked={onlyOn} onChange={(e) => setOnlyOn(e.target.checked)} /> Changed</label>
+    </div>
+    <div className="muted" style={{ marginBottom: 4 }}>{rows.length.toLocaleString()} lines, £{tot(rows).toFixed(1)}bn a year</div>
+    <div style={{ maxHeight: 360, overflowY: "auto" }}>{rows.slice(0, max).map((p) => <div key={p.id} className={`lever ${P[p.id] ? "on" : ""}`}>
+      <div className="lever-head"><span title={p.note}>{p.name.replace(/\b([A-Z])([A-Z]+)\b/g, (_, a, b) => a + b.toLowerCase())}</span><span className="lever-v">£{p.fy >= 0.1 ? p.fy.toFixed(2) + "bn" : (p.fy * 1000).toFixed(0) + "m"}/yr</span></div>
+      <div className="controls" style={{ margin: "3px 0 0", justifyContent: "space-between" }}><span className="muted">{SRC_LABEL[p.src].replace(/s$/, "").replace("Contracts in force", "Contract")} · {p.dept}{p.cap ? " · invest" : ""}{p.dca ? <> · <span className={`pill ${p.dca.split(/[ /]/)[0].toUpperCase()}`}>{p.dca.slice(0, 12)}</span></> : null}</span>
         <select value={P[p.id] ?? 0} onChange={(e) => setP(p.id, +e.target.value)} style={{ padding: "2px 6px", fontSize: 12 }}>
-          <option value={0}>As planned</option><option value={-100}>Cancel</option><option value={-50}>Scale back by half</option><option value={50}>Expand by half</option><option value={100}>Double</option></select></div>
-    </div>)}</div>
+          <option value={0}>As planned</option><option value={-100}>Cancel</option><option value={-50}>Scale back by half</option><option value={-25}>Cut a quarter</option><option value={25}>Expand a quarter</option><option value={50}>Expand by half</option><option value={100}>Double</option></select></div>
+    </div>)}
+    {rows.length > max && <button className="seg" style={{ margin: 6 }} onClick={() => setMax((m) => m + 200)}>Show {Math.min(200, rows.length - max)} more of {(rows.length - max).toLocaleString()}</button>}</div>
   </div>;
 }
 

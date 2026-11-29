@@ -12,7 +12,7 @@ DATA = os.path.join(ROOT, "public", "data")
 # Subject areas, in the same vocabulary as organisations_catalogue.json
 DOMAINS = {
     "assessments": ["nhs", "education", "justice", "councils", "welfare"], "charities": ["charities"], "civil_service": ["civil-service"],
-    "contracts": ["spending", "procurement"], "councils": ["councils"], "datasets_backlog": ["meta"], "efs": ["councils"],
+    "contracts": ["spending", "procurement"], "contracts_live": ["spending", "procurement"], "contracts_live_small": ["spending", "procurement"], "infra_pipeline": ["projects", "infrastructure"], "investments": ["projects", "spending"], "spend_items": ["spending", "model"], "councils": ["councils"], "datasets_backlog": ["meta"], "efs": ["councils"],
     "fiscal": ["spending", "economy"], "geo_icb": ["geography", "nhs"], "geo_lad": ["geography", "councils"], "geo_region": ["geography"],
     "infrastructure": ["infrastructure", "geography"], "legislation": ["law"], "legislation_landmarks": ["law"], "lookup": ["geography"],
     "major_projects": ["projects", "infrastructure"], "nhs_performance": ["nhs"], "oda": ["foreign", "spending"], "organisations": ["civil-service"],

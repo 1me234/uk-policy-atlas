@@ -179,6 +179,6 @@ export function LawImpact({ B, pop, t, run, with: book1, without: book0, current
 
 /** The model's baseline, for pages that show law impacts without running the simulator themselves. */
 export function useSimCore(on = true) {
-  const d = useData(...(on ? ["fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects"] : []));
-  return useMemo(() => { if (!on || !d || d.length < 8) return null; const B = buildBaseline(...(d as [any, any, any, any, any, any, any, any])); return { B, P: defaultParams() as ParamValues }; }, [d, on]);
+  const d = useData(...(on ? ["fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects", "spend_items"] : []));
+  return useMemo(() => { if (!on || !d || d.length < 9) return null; const B = buildBaseline(...(d as [any, any, any, any, any, any, any, any, any])); return { B, P: defaultParams() as ParamValues }; }, [d, on]);
 }

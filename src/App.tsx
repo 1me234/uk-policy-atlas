@@ -37,7 +37,7 @@ const NAV: [string, string, string, React.FC][] = [
   ["Money", "spending", "Spending & fiscal", Spending],
   ["Money", "contracts", "Contracts & suppliers", Contracts],
   ["Machinery", "departments", "Departments & civil service", Departments],
-  ["Machinery", "projects", "Major projects", Projects],
+  ["Machinery", "projects", "Projects & investment", Projects],
   ["Machinery", "foreign", "Foreign affairs & defence", Foreign],
   ["Machinery", "migration", "Borders, asylum & removals", Migration],
   ["Places", "map", "Infrastructure map", InfraMap],

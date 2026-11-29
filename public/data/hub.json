@@ -230,17 +230,19 @@
 },
 {
 "file": "contracts",
-"bytes": 2207273,
-"source": "Contracts Finder OCDS API, award notices published 2025-11-20 to 2026-11-20",
-"url": "https://www.contractsfinder.service.gov.uk/",
+"bytes": 3007606,
+"source": "Contracts Finder and Find a Tender (OCDS APIs), contract awards dated 2025-11-29 to 2026-11-29",
+"url": "https://www.find-tender.service.gov.uk/",
 "more_sources": [],
-"note": "Since the Procurement Act 2023 took effect (24 Feb 2025) many above-threshold notices appear only on Find a Tender; values are as published and can include framework ceilings.",
+"note": "Both services, de-duplicated. Values are as published and can include framework ceilings.",
 "tables": [
 {
 "name": "large_awards",
-"n": 4677,
+"n": 5882,
 "fields": [
 "id",
+"src",
+"url",
 "title",
 "buyer",
 "suppliers",
@@ -252,7 +254,8 @@
 "sme",
 "postcode",
 "start",
-"end"
+"end",
+"framework"
 ]
 },
 {
@@ -302,6 +305,92 @@
 "group": "Reference"
 }
 ]
+},
+{
+"file": "contracts_live",
+"bytes": 10946394,
+"source": "Contracts Finder (award notices since 2015) and Find a Tender (since 2021), contracts in force on 2026-11-29",
+"url": "https://www.contractsfinder.service.gov.uk/",
+"more_sources": [],
+"note": "In force = published end date on or after 2026-11-29; where no end date is published (most Find a Tender notices), awarded in the last 3 years (flagged 'assumed'). Rows listed individually are those worth \u00a3100,000 or more; breakdowns count every contract. Framework agreements and single awards over \u00a35bn are ceilings, not spending, and are left out of value totals. Annual value spreads the published value evenly over the contract term (or over three years when no term is published).",
+"tables": [
+{
+"name": "fields",
+"n": 20,
+"fields": []
+},
+{
+"name": "rows",
+"n": 22898,
+"fields": []
+},
+{
+"name": "by_btype",
+"n": 7,
+"fields": []
+},
+{
+"name": "by_sector",
+"n": 45,
+"fields": []
+},
+{
+"name": "by_region",
+"n": 13,
+"fields": []
+},
+{
+"name": "by_year",
+"n": 24,
+"fields": []
+},
+{
+"name": "top_buyers",
+"n": 400,
+"fields": []
+},
+{
+"name": "top_suppliers",
+"n": 1000,
+"fields": []
+}
+],
+"domains": [
+"spending",
+"procurement"
+],
+"pages": [
+{
+"key": "contracts",
+"label": "Contracts & suppliers",
+"group": "Money"
+}
+]
+},
+{
+"file": "contracts_live_small",
+"bytes": 11688299,
+"source": "Contracts Finder (award notices since 2015) and Find a Tender (since 2021), contracts in force on 2026-11-29",
+"url": "https://www.contractsfinder.service.gov.uk/",
+"more_sources": [],
+"note": "In force = published end date on or after 2026-11-29; where no end date is published (most Find a Tender notices), awarded in the last 3 years (flagged 'assumed'). Rows listed individually are those worth \u00a3100,000 or more; breakdowns count every contract. Framework agreements and single awards over \u00a35bn are ceilings, not spending, and are left out of value totals. Annual value spreads the published value evenly over the contract term (or over three years when no term is published).",
+"tables": [
+{
+"name": "fields",
+"n": 20,
+"fields": []
+},
+{
+"name": "rows",
+"n": 36819,
+"fields": []
+}
+],
+"domains": [
+"spending",
+"procurement"
+],
+"pages": []
 },
 {
 "file": "councils",
@@ -691,6 +780,67 @@
 ]
 },
 {
+"file": "infra_pipeline",
+"bytes": 1000558,
+"source": "NISTA UK Infrastructure Pipeline, March 2026 (projects, programmes, funds and regulatory settlements; costs in \u00a3m, nominal)",
+"url": "https://www.gov.uk/government/publications/uk-infrastructure-pipeline",
+"more_sources": [],
+"note": null,
+"tables": [
+{
+"name": "years",
+"n": 10,
+"fields": []
+},
+{
+"name": "items",
+"n": 734,
+"fields": [
+"id",
+"kind",
+"provider",
+"name",
+"description",
+"client",
+"sector",
+"subsector",
+"cost10_m",
+"wlc_m",
+"region",
+"la",
+"start",
+"in_service",
+"profile_m",
+"notes",
+"parents",
+"funding",
+"financing",
+"procurement",
+"status",
+"in_parent",
+"revenue_model",
+"pfi_support"
+]
+}
+],
+"domains": [
+"projects",
+"infrastructure"
+],
+"pages": [
+{
+"key": "hub",
+"label": "Data hub",
+"group": "Explore"
+},
+{
+"key": "projects",
+"label": "Projects & investment",
+"group": "Machinery"
+}
+]
+},
+{
 "file": "infrastructure",
 "bytes": 6662883,
 "source": "Wikidata (CC0) via SPARQL: UK items with coordinates, by type",
@@ -742,6 +892,52 @@
 "key": "sources",
 "label": "Sources & catalogue",
 "group": "Reference"
+}
+]
+},
+{
+"file": "investments",
+"bytes": 24561,
+"source": "Curated from the Spending Review 2025 and National Wealth Fund Annual Report 2025-26",
+"url": "https://www.gov.uk/government/publications/spending-review-2025-document/spending-review-2025-html",
+"more_sources": [],
+"note": "Headline public investment commitments. Amounts are totals over the stated period; the annual figure is a simple average. Some overlap with Major Projects (marked) and with each other (e.g. Sizewell C appears as SR funding and as NWF debt).",
+"tables": [
+{
+"name": "investments",
+"n": 41,
+"fields": [
+"id",
+"name",
+"body",
+"sector",
+"type",
+"amount_bn",
+"from",
+"to",
+"years",
+"annual_bn",
+"region",
+"gmpp",
+"note",
+"source"
+]
+}
+],
+"domains": [
+"projects",
+"spending"
+],
+"pages": [
+{
+"key": "hub",
+"label": "Data hub",
+"group": "Explore"
+},
+{
+"key": "projects",
+"label": "Projects & investment",
+"group": "Machinery"
 }
 ]
 },
@@ -1008,7 +1204,7 @@
 },
 {
 "key": "projects",
-"label": "Major projects",
+"label": "Projects & investment",
 "group": "Machinery"
 },
 {
@@ -1743,6 +1939,52 @@
 ]
 },
 {
+"file": "spend_items",
+"bytes": 713611,
+"source": "NISTA Infrastructure Pipeline (March 2026), curated investment commitments, and contracts in force worth \u00a310m+ a year",
+"url": null,
+"more_sources": [],
+"note": "Annual amounts: pipeline 2026-27 cost profile; investments averaged over their period; contracts spread over their term.",
+"tables": [
+{
+"name": "items",
+"n": 2248,
+"fields": [
+"id",
+"name",
+"dept",
+"fy",
+"end",
+"cap",
+"src",
+"sector",
+"note"
+]
+}
+],
+"domains": [
+"spending",
+"model"
+],
+"pages": [
+{
+"key": "hub",
+"label": "Data hub",
+"group": "Explore"
+},
+{
+"key": "sandbox",
+"label": "Sandbox campaign",
+"group": "Simulate"
+},
+{
+"key": "simulate",
+"label": "Policy simulator",
+"group": "Simulate"
+}
+]
+},
+{
 "file": "spending",
 "bytes": 52600,
 "source": "HM Treasury, Public Expenditure Statistical Analyses (PESA) 2025",
@@ -2085,7 +2327,7 @@
 },
 {
 "key": "projects",
-"label": "Major projects",
+"label": "Projects & investment",
 "group": "Machinery"
 },
 {

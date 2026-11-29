@@ -79,8 +79,8 @@ const better = (s: Score) => { const d = s.scen - s.base; if (s.higherIsBetter =
 
 // ---------- Page ----------
 export default function Sandbox() {
-  const d = useData("fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects");
-  const B = useMemo(() => d && buildBaseline(...(d as [any, any, any, any, any, any, any, any])), [d]);
+  const d = useData("fiscal", "spending", "nhs_performance", "welfare", "civil_service", "councils", "sim_params", "major_projects", "spend_items");
+  const B = useMemo(() => d && buildBaseline(...(d as [any, any, any, any, any, any, any, any, any])), [d]);
   const P = useMemo(() => defaultParams() as ParamValues, []);
   const base = useMemo(() => B && simulate(B, ZERO, P), [B, P]);
   const [games, setGames] = useState<Game[]>(readGames);
@@ -200,7 +200,7 @@ function Play({ g, B, P, base, save, patch, quit }: { g: Game; B: Baseline; P: P
               <input type="range" min={bnd(l).min} max={bnd(l).max} step={l.step} value={draft[l.k]} onChange={(e) => set(l.k, +e.target.value)} onDoubleClick={() => set(l.k, prev[l.k])} aria-label={l.label} />
             </div>}
           </React.Fragment>; })}
-        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Major projects</span>{Object.keys(draft.projects ?? {}).length > 0 && <span className="pill">{Object.keys(draft.projects ?? {}).length}</span>}</button>
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Projects, investments &amp; contracts</span>{Object.keys(draft.projects ?? {}).length > 0 && <span className="pill">{Object.keys(draft.projects ?? {}).length}</span>}</button>
         {open.projects && <ProjectPicker B={B} L={draft} setL={setDraft} />}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, laws: !o.laws }))} aria-expanded={!!open.laws}><span>{open.laws ? "▾" : "▸"} Laws and powers</span>{lawsNow.length > 0 && <span className="pill">{lawsNow.length}</span>}</button>
         {open.laws && LE && actsD && <div style={{ fontSize: 12.5 }}>
