@@ -5,7 +5,8 @@ import { Card, Loading, Page, Seg, Source } from "../ui";
 import { Baseline, buildBaseline, LAST_FORECAST, leverText, LEVERS, Levers, PRESETS, Result, RULE_YEAR, simulate, YEARS, ZERO } from "../sim/engine";
 import { defaultParams, PARAMS, ParamValues } from "../sim/params";
 import { boundsAt, runWithLaws, useBook, useLawEffects } from "../law/statute";
-import { DemocracyMeter, LawChanges } from "../law/LawUI";
+import { DemocracyMeter, ImpactFn, LawChanges } from "../law/LawUI";
+import { GroupEffects, LawImpact, PopulationTable, usePopulation } from "../law/Impact";
 
 type Scenario = { name: string; levers: Levers; params: Partial<ParamValues>; notes?: string };
 const LS = "atlas-scenarios";
@@ -28,7 +29,7 @@ export default function Simulate() {
   const [L, setL] = useState<Levers>({ ...ZERO, ...(init?.levers ?? {}) });
   const [over, setOver] = useState<Partial<ParamValues>>(init?.params ?? {});
   const [yr, setYr] = useState(YEARS.indexOf(RULE_YEAR));
-  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "params">("overview");
+  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "params">("overview");
   const [open, setOpen] = useState<Record<string, boolean>>({ Tax: true });
   const [saved, setSaved] = useState<Scenario[]>(readSaved);
   const [copied, setCopied] = useState(false);
@@ -40,7 +41,12 @@ export default function Simulate() {
   // Powers granted by laws in your statute book widen the sliders (the widest range any year allows)
   const bnd = useMemo(() => { const fs = YEARS.map((_, t) => boundsAt(book, t, LE?.E, LE?.find)); return (l: (typeof LEVERS)[number]) => fs.reduce((m, f) => { const b = f(l); return { min: Math.min(m.min, b.min), max: Math.max(m.max, b.max) }; }, { min: l.min, max: l.max }); }, [book, LE]);
   const R = useMemo(() => B && (book.length && LE ? runWithLaws(B, [{ t: L.start, levers: L }], P, book, LE.E, LE.find) : simulate(B, L, P)), [B, L, P, book, LE]);
+  const pop = usePopulation();
+  const base = useMemo(() => B && simulate(B, ZERO, P), [B, P]);
   if (!B || !R) return <Loading />;
+  const impactOf: ImpactFn = (c) => LE ? <LawImpact key={JSON.stringify([c, book, L])} B={B} pop={pop?.uk} t={Math.max(c.t, L.start)}
+    run={(bk, bump) => runWithLaws(B, [{ t: L.start, levers: bump ? { ...L, [bump.k]: (L[bump.k] as number) + bump.v } : L }], P, bk, LE.E, LE.find)}
+    with={book} without={book.filter((x) => x !== c)} current={(k) => L[k] as number} bound={(k) => bnd(LEVERS.find((l) => l.k === k)!)} apply={(k, v) => set(k, (L[k] as number) + v)} /> : null;
   const set = (k: keyof Levers, v: number) => setL((x) => ({ ...x, [k]: v }));
   const scen: Scenario = { name, levers: L, params: over };
   const active = LEVERS.filter((l) => L[l.k] !== 0);
@@ -79,9 +85,9 @@ export default function Simulate() {
 
       <div className="sim-out">
         <Headline R={R} B={B} yr={yr} />
-        {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} /></Card>}
+        {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} impact={impactOf} /></Card>}
         <div className="controls" style={{ marginTop: 14 }}>
-          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
+          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
           {(tab === "system") && <label className="muted" style={{ marginLeft: "auto" }}>Year <select value={yr} onChange={(e) => setYr(+e.target.value)}>{YEARS.map((y, i) => <option key={y} value={i}>{y}{i > LAST_FORECAST ? " (extrapolated)" : ""}</option>)}</select></label>}
         </div>
         {tab === "overview" && <Overview R={R} />}
@@ -89,6 +95,10 @@ export default function Simulate() {
         {tab === "charts" && <Charts R={R} B={B} />}
         {tab === "channels" && <Channels R={R} />}
         {tab === "params" && <Params P={P} over={over} setOver={setOver} />}
+        {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
+          <Card title="Who this plan affects" sub={`In ${YEARS[yr]}, against the baseline. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base!} y={yr} pop={pop.uk} /></Card>
+          <Card title="Population" sub="Mid-2025 estimates by nation and English region, with age structure."><PopulationTable pop={pop} R={R} y={yr} /></Card>
+        </div>}
         {active.length === 0 && nProj === 0 && (tab === "system" || tab === "overview") && <div className="flag gap" style={{ marginTop: 12 }}>Move a lever on the left or load a preset to see a policy spread through the system. The baseline is the OBR forecast with no change in policy.</div>}
         <Card title="What this model is, and is not" style={{ marginTop: 14 }}>
           <div className="prose muted" style={{ fontSize: 13 }}>
