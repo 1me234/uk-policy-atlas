@@ -9,6 +9,7 @@
 //   3. Economy: demand (OBR multipliers, fading), supply (public investment, labour supply, housebuilding).
 //   4. Feedback: automatic stabilisers, debt interest, borrowing and debt; fiscal rules; events; scorecard.
 import type { ParamValues } from "./params";
+import { VISA_GROUP, VISA_LEVERS, VISA_ZERO, visaAssess, visaChannels, visaDemand, VisaLevers, VisaPaths, visaPaths, visaSupply } from "./migration";
 
 export const YEARS = ["2026-27", "2027-28", "2028-29", "2029-30", "2030-31", "2031-32", "2032-33", "2033-34", "2034-35", "2035-36"];
 export const RULE_YEAR = "2029-30"; // fiscal rules are assessed in this year
@@ -49,7 +50,7 @@ export type Levers = {
   // Sentencing
   chemCast: number; chemExtend: number;
   projects?: Record<string, number>; // project id → % change in annual spend (-100 cancels)
-};
+} & VisaLevers; // work, study and family visas (src/sim/migration.ts)
 export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0, personalAllowancePct: 0, employeeNics: 0, employerNics: 0, vat: 0, corpTax: 0, fuelDutyPct: 0, councilTaxPp: 0,
   dHO: 0, dMoJ: 0, dDfT: 0, dDEFRA: 0, dDESNZ: 0, dDSIT: 0, dFCDO: 0, dDCMS: 0, dDWP: 0, dHMRC: 0,
   nhs: 0, socialCare: 0, nhsProductivity: 0, schools: 0, highNeeds: 0, teacherPay: 0, earlyYears: 0,
@@ -58,7 +59,7 @@ export const ZERO: Levers = { start: 1, basicRate: 0, higherRate: 0, addRate: 0,
   giltShock: 0, demandShock: 0, netMigration: 0, mogCost: 0,
   asyCaseworkers: 0, asyAppeals: 0, returnsCapacity: 0, detentionPlaces: 0, returnDeals: 0, dispersalPlaces: 0, arrivalsShock: 0,
   echr: 0, asylumInadmissible: 0, appealsRoute: 0, settlementExtra: 0, deprivation: 0, descentEntry: 0, nationalityBan: 0, returnsPenalty: 0,
-  chemCast: 0, chemExtend: 0 };
+  chemCast: 0, chemExtend: 0, ...VISA_ZERO };
 
 export type NumKey = Exclude<keyof Levers, "projects">;
 export type LeverDef = { k: NumKey; group: string; label: string; unit: string; min: number; max: number; step: number; help?: string; opts?: string[] };
@@ -127,9 +128,12 @@ export const LEVERS: LeverDef[] = [
   { k: "hmrcStaff", group: G.mog, label: "Extra HMRC compliance staff", unit: "k", min: -10, max: 20, step: 0.5 },
   { k: "giltShock", group: G.shock, label: "Gilt yield shock", unit: "pp", min: -2, max: 4, step: 0.25 },
   { k: "demandShock", group: G.shock, label: "Demand shock (recession or boom)", unit: "% GDP", min: -5, max: 3, step: 0.25, help: "A hit to demand in the first year that fades as the economy recovers." },
-  { k: "netMigration", group: G.shock, label: "Net migration vs OBR forecast", unit: "k/yr", min: -300, max: 300, step: 10 },
+  { k: "netMigration", group: G.shock, label: "Net migration vs OBR forecast", unit: "k/yr", min: -300, max: 300, step: 10, help: "A general shift in net migration, valued at average output and public service cost. For specific visa routes use 'Work, study and family visas'." },
+  ...VISA_LEVERS,
 ];
-export const LEVER_GROUPS = Object.values(G);
+export const LEVER_GROUPS = [...Object.values(G), VISA_GROUP];
+/** Supply channels the automatic stabiliser skips because their tax is counted explicitly. */
+export const NO_STABILISER = new Set<string>(["visaLabour"]);
 
 // Departmental lever → RDEL line in the spending plans, and how much of a change is "comparable" for Barnett
 const DEPT: Record<string, { line: string; barnett: number }> = {
@@ -212,7 +216,7 @@ export type Paths = {
   // Law levers in force (option index) and their effects
   echr: number[]; legalRisk: number[]; diplomatic: number[]; settleDeferred: number[]; deprived: number[]; descentCum: number[]; banBlocked: number[];
   ccTreated: number[]; ccPrevented: number[]; ccMandatory: number[];
-};
+} & VisaPaths; // visa routes: flat arrays named visa* (src/sim/migration.ts)
 export type Result = {
   years: string[];
   dReceipts: Channel[]; dSpend: Channel[]; // £bn, + = more receipts / more spending
@@ -246,7 +250,8 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   // ---------- 1. Services and people ----------
   const paths = (X: Levers, active: boolean): Paths => {
     const a = (t: number) => (active ? on(t) : 0), s = (t: number) => (active ? since(t) : -1);
-    const out: Paths = { waiting: [], delayed: [], teachers: [], police: [], childPov: [], penPov: [], homes: [], homesExtraCum: [], homesPrivateExtra: [], housePricePct: [], ta: [], prisonPop: [], prisonCap: [], labour: [], residents: [],
+    const V = visaPaths(X, P, a, s, n);
+    const out: Paths = { ...V, waiting: [], delayed: [], teachers: [], police: [], childPov: [], penPov: [], homes: [], homesExtraCum: [], homesPrivateExtra: [], housePricePct: [], ta: [], prisonPop: [], prisonCap: [], labour: [], residents: [],
       asyArrivals: [], asyClaims: [], asyAwaiting: [], asyAppeals: [], asyAppealDisp: [], asyRefused: [], asyLimbo: [], asySupported: [], asyHotels: [], asyReturns: [], asyExtraReturns: [], asyNonAsylum: [], irregular: [], asyDealsUsed: [], asyGrants: [],
       echr: [], legalRisk: [], diplomatic: [], settleDeferred: [], deprived: [], descentCum: [], banBlocked: [], ccTreated: [], ccPrevented: [], ccMandatory: [] };
     // Asylum system state (thousands of people)
@@ -259,9 +264,9 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     const capSpend: number[] = [];
     for (const t of idx) {
       // NHS: referrals grow; completions grow, plus extra money, productivity and beds freed by social care
-      const beds = Math.min(P.dd_base, a(t) * Math.max(0, X.socialCare) * P.sc_capacity_share * P.dd_per_bn * ramp(s(t), 2));
+      const beds = Math.min(P.dd_base, a(t) * Math.max(0, X.socialCare) * P.sc_capacity_share * P.dd_per_bn * ramp(s(t), 2) + V.visaCareBeds[t]); // + care workers on visas
       ref *= 1 + P.nhs_demand / 100; base *= 1 + P.nhs_supply_base / 100; prod += a(t) * X.nhsProductivity;
-      const done = base * (1 + (P.nhs_elastic * a(t) * (X.nhs / B.nhsEngland) * 100) / 100) * (1 + prod / 100) + (beds * P.elective_per_bed) / 12;
+      const done = base * (1 + (P.nhs_elastic * a(t) * (X.nhs / B.nhsEngland) * 100) / 100) * (1 + prod / 100) * (1 + V.visaNhsPct[t] / 100) + (beds * P.elective_per_bed) / 12;
       w = Math.max(Math.min(w, P.wl_floor * 1e6), w + 12 * (ref - done)); // the list cannot fall below a frictional floor
       out.waiting.push(w); out.delayed.push(P.dd_base - beds);
       // Schools: pay raises retention; extra budget buys some teachers
@@ -354,6 +359,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
       out.banBlocked.push(banStudents.slice(-2).reduce((x, y) => x + y, 0)); // students missing from a two-year course
       out.residents[t] += descentCum - leftCum - banCum - deprived * P.depriv_removed - nonAsyCum;
       out.labour[t] += descentCum * P.descent_work - (leftCum + banCum * (1 - P.ban_student_share)) * P.mig_work - nonAsyCum * P.irregular_work;
+      out.residents[t] += V.visaResidents[t]; // visa workers' output and taxes are counted separately (visaLabour, visa* channels), not through labour
 
       // ---- Chemical suppression for sex offenders ----
       const uptake = [P.cc_uptake_pilot, P.cc_uptake_vol, P.cc_uptake_mand][cc];
@@ -425,7 +431,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     { id: "hb", label: "Housing benefit saved by new social homes", v: idx.map((t) => -(S.homesExtraCum[t] - S.homesPrivateExtra.slice(0, t + 1).reduce((a, b) => a + b, 0)) * P.hb_saving / 1000 * priceIdx(t)) },
     { id: "ta", label: "Temporary accommodation (councils)", v: idx.map((t) => (S.ta[t] - SB.ta[t]) * P.ta_cost / 1000 * priceIdx(t)) },
     { id: "prisonRun", label: "Prison running costs", v: idx.map((t) => (S.prisonPop[t] - SB.prisonPop[t]) * P.prison_cost / 1000 * priceIdx(t)) },
-    { id: "migServices", label: "Public services for a changed population", v: idx.map((t) => S.residents[t] * P.mig_service_cost / 1000 * priceIdx(t)) },
+    { id: "migServices", label: "Public services for a changed population", v: idx.map((t) => (S.residents[t] - S.visaResidents[t]) * P.mig_service_cost / 1000 * priceIdx(t)) }, // visa holders are costed in visaServices
     { id: "settleBen", label: "Benefits not yet claimable before settlement", v: idx.map((t) => -(S.settleDeferred[t] - SB.settleDeferred[t]) * P.settle_ben / 1000 * priceIdx(t)) },
     // Asylum and borders (thousands of people × £k = £m, so divide by 1,000 for £bn)
     { id: "asySupport", label: "Asylum support and accommodation", v: idx.map((t) => ((S.asyHotels[t] - SB.asyHotels[t]) * P.hotel_cost + ((S.asySupported[t] - S.asyHotels[t]) - (SB.asySupported[t] - SB.asyHotels[t])) * P.disp_cost) / 1000 * priceIdx(t)) },
@@ -442,6 +448,8 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     R("detCapital", "Detention centres (capital)", (t) => (since(t) === 0 || since(t) === 1 ? L.detentionPlaces * P.det_capital / 2 : 0) * priceIdx(t)),
     { id: "projects", label: "Major projects", v: idx.map((t) => on(t) * B.projects.reduce((s, p) => s + (proj[p.id] && t <= p.end ? (proj[p.id] / 100) * p.fy * priceIdx(t) : 0) + (proj[p.id] === -100 && since(t) === 0 ? P.cancel_cost * p.fy : 0), 0)) },
   ];
+  const visaCh = visaChannels(S, priceIdx);
+  dReceipts.push(...visaCh.receipts); dSpend.push(...visaCh.spend);
   const get = (arr: Channel[], id: string) => arr.find((c) => c.id === id)!.v;
   const CAPITAL = ["capital", "housing", "prisons", "projects", "detCapital"];
   const WELFARE = ["welfare", "uc", "pension", "healthBen", "inactive", "hb", "settleBen"];
@@ -457,18 +465,21 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     return P.m_capital * cap + P.m_resource * res + P.m_welfare * wel - P.m_income * inc - P.m_vat * m(get(dReceipts, "vat")) - P.m_corp * m(get(dReceipts, "corp")) - P.m_fuel * m(get(dReceipts, "fuel"));
   };
   // Entry bans cost trade, tourism and education exports, and invite retaliation
-  const demand = idx.map((t) => on(t) * (impulse(t) + L.demandShock * fade(t) - (L.nationalityBan / 10) * P.ban_trade));
+  const visaExports = visaDemand(S, B.gdp, priceIdx, P); // international students' fees and spending are exports
+  const demand = idx.map((t) => on(t) * (impulse(t) + L.demandShock * fade(t) - (L.nationalityBan / 10) * P.ban_trade) + visaExports[t]);
   // Supply: public investment builds potential output; extra workers add output; private housebuilding adds residential investment
   const capTotal = (t: number) => CAPITAL.reduce((s, id) => s + get(dSpend, id)[t], 0);
   const supplyParts: Channel[] = [
     { id: "invest", label: "Public investment", v: idx.map((t) => on(t) * P.inv_potential_5y * (capTotal(t) / B.gdp[t]) * 100 * Math.min(1, (since(t) + 1) / 5)) },
     { id: "labour", label: "Labour supply", v: idx.map((t) => (S.labour[t] * P.output_per_worker / 1e6 * priceIdx(t)) / B.gdp[t] * 100 * 1000) },
     { id: "homes", label: "Private housebuilding", v: idx.map((t) => (S.homesPrivateExtra[t] * P.output_per_home / 1e6 * priceIdx(t)) / B.gdp[t] * 100 * 1000) },
+    { id: "visaLabour", label: "Workers on visas (by route and pay)", v: visaSupply(S, B.gdp, priceIdx) },
   ];
   const supply = sum(supplyParts.map((c) => c.v));
   const gdpPct = idx.map((t) => demand[t] + supply[t]);
   const gdp = idx.map((t) => B.gdp[t] * (1 + gdpPct[t] / 100));
-  const stabiliser = idx.map((t) => -P.stabiliser * (gdpPct[t] / 100) * B.gdp[t]);
+  const noStab = idx.map((t) => supplyParts.reduce((x, c) => x + (NO_STABILISER.has(c.id) ? c.v[t] : 0), 0));
+  const stabiliser = idx.map((t) => -P.stabiliser * ((gdpPct[t] - noStab[t]) / 100) * B.gdp[t]);
 
   // ---------- 4. Feedback ----------
   const totalRec = sum(dReceipts.map((c) => c.v)), totalSpend = sum(dSpend.map((c) => c.v));
@@ -486,7 +497,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
   const psnflPct = idx.map((t) => ((B.psnfl[t] + dPsnd[t]) / gdp[t]) * 100);
   const unemploymentPp = idx.map((t) => -P.okun * demand[t]);
   const unemploymentK = unemploymentPp.map((x) => (x / 100) * P.labour_force * 1000);
-  const employmentK = idx.map((t) => -unemploymentK[t] + S.labour[t]);
+  const employmentK = idx.map((t) => -unemploymentK[t] + S.labour[t] + S.visaWorkersNet[t]);
 
   // Councils: reserves absorb the social-care gap; grant, council tax, social care money and lower TA costs relieve it
   const laReservesBase: number[] = [], laReserves: number[] = [], dsgDeficitBase: number[] = [], dsgDeficit: number[] = [], dsgRaw: number[] = [];
@@ -578,6 +589,8 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
   if (Math.abs(peakU) >= 50) events.push({ t: tU, tone: peakU > 0 ? "bad" : "good", area: "Economy", text: `Unemployment ${peakU > 0 ? "rises" : "falls"} by about ${Math.abs(peakU).toFixed(0)}k at its peak in ${YEARS[tU]}.` });
   const dPov = S.childPov.map((x, t) => x - SB.childPov[t]), tp = dPov.findIndex((x) => Math.abs(x) >= 0.1);
   if (tp >= 0) events.push({ t: tp, tone: dPov[tp] < 0 ? "good" : "bad", area: "Poverty", text: `About ${Math.abs(dPov[tp] * 1000).toFixed(0)}k ${dPov[tp] < 0 ? "fewer" : "more"} children in relative poverty from ${YEARS[tp]}.` });
+  const VA = visaAssess(S, SB, T, gdpPct, S.residents.map((r, t) => r - SB.residents[t]));
+  events.push(...VA.events);
   events.sort((a, b) => a.t - b.t);
 
   // ---------- Scorecard at the horizon ----------
@@ -612,6 +625,7 @@ export function assess(B: Baseline, X: Core, T = YEARS.length - 1): Pick<Result,
     { area: "Law", label: "Legal challenge risk (0 to 10)", unit: "", base: SB.legalRisk[T], scen: S.legalRisk[T], higherIsBetter: false },
     { area: "Law", label: "Diplomatic friction (0 to 10)", unit: "", base: SB.diplomatic[T], scen: S.diplomatic[T], higherIsBetter: false },
     { area: "Justice", label: "Sexual reoffences prevented (cumulative)", unit: "", base: SB.ccPrevented[T], scen: S.ccPrevented[T], higherIsBetter: true },
+    ...VA.scores,
   ];
 
   return { rules, events, scores };
