@@ -80,7 +80,7 @@ export default function Hub() {
     }
     for (const p of hub.pages) push({ key: `page:${p.key}`, kind: "page", title: p.label, sub: `${p.group} section of the atlas`, href: `#/${p.key}`, links: pageOf[p.key] ?? [] });
     for (const m of MODELS) push({ key: `model:${m.id}`, kind: "model", title: m.title, sub: m.sub, href: m.href, subjects: m.subjects, links: m.data.map((f) => `dataset:${f}`) });
-    for (const l of LEVERS) push({ key: `lever:${l.k}`, kind: "lever", title: l.label, sub: `${l.group} · ${l.unit} · from ${l.min} to ${l.max}`, href: `#/simulate`, body: l.help ? <p>{l.help}</p> : undefined, subjects: LEVER_SUBJ[l.group] ?? [], links: ["model:simulate", "model:sandbox"], extra: l.help });
+    for (const l of LEVERS) push({ key: `lever:${l.k}`, kind: "lever", title: l.label, sub: `${l.group} · ${l.unit} · ${l.opts ? l.opts.length + " options" : `usually ${l.min} to ${l.max}, no fixed limit`}`, href: `#/simulate`, body: l.help ? <p>{l.help}</p> : undefined, subjects: LEVER_SUBJ[l.group] ?? [], links: ["model:simulate", "model:sandbox"], extra: l.help });
     for (const p of PARAMS) push({ key: `param:${p.id}`, kind: "param", title: p.label, sub: `${p.group} · ${p.value} ${p.unit} · ${p.kind}`, href: "#/simulate", ext: p.url, links: ["model:simulate"], extra: `${p.id} ${p.source ?? ""} ${p.note ?? ""}`,
       body: <>{p.source && <p className="muted">Source: {p.source}</p>}{p.note && <p>{p.note}</p>}</> });
     PRESETS.forEach((p, i) => push({ key: `preset:${i}`, kind: "preset", title: p.name, sub: p.note, href: scenarioLink({ name: p.name, levers: { ...ZERO, ...p.levers }, params: {} }), links: ["model:simulate", ...Object.keys(p.levers).map((k) => `lever:${k}`)] }));
