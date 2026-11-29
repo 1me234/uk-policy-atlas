@@ -60,6 +60,7 @@ for f in sorted(glob.glob("raw/contracts/*.jsonl")):
     for line in open(f):
         try: x = json.loads(line)
         except Exception: continue
+        if (x.get("value") or 0) < 0: x["value"] = None  # a few notices carry negative or reversal values
         k = (x["src"], x.get("aid") or x.get("rid"))
         if k not in recs or (x.get("pub") or "") >= (recs[k].get("pub") or ""): recs[k] = x
 print("records", len(recs))
