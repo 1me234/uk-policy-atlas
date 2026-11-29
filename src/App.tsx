@@ -23,16 +23,20 @@ import Sandbox from "./pages/Sandbox";
 import Hub from "./pages/Hub";
 import Migration from "./pages/Migration";
 import Eugenics from "./pages/Eugenics";
+import Programme from "./pages/Programme";
+import Check from "./pages/Check";
 
 const NAV: [string, string, string, React.FC][] = [
   ["Explore", "overview", "Overview", Overview],
   ["Explore", "findings", "Findings & plan", Findings],
+  ["Explore", "programme", "Programme for government", Programme],
   ["Explore", "hub", "Data hub", Hub],
   ["Explore", "history", "Policy history", History],
   ["Explore", "eugenics", "Eugenics & sterilisation", Eugenics],
   ["Simulate", "simulate", "Policy simulator", Simulate],
   ["Simulate", "sandbox", "Sandbox campaign", Sandbox],
   ["Simulate", "lab", "Model lab", Lab],
+  ["Simulate", "check", "Model check: past policies", Check],
   ["Law", "laws", "Laws & legislation", Laws],
   ["Law", "draft", "Drafting workspace", Draft],
   ["Money", "spending", "Spending & fiscal", Spending],

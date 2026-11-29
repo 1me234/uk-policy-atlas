@@ -409,7 +409,7 @@ export function simulate(B: Baseline, Lin: Levers, P: ParamValues): Result {
     Object.assign(out, { dl_nhsWant: nhsWant, dl_nhsUsed: nhsUsed, dl_nhsCap: DL.nhsCap, dl_teachWant: teachWant, dl_teachUsed: teachUsed, dl_teachCap: DL.teachCap,
       dl_conDemand: DL.conDemand, dl_conCap: DL.conCap, dl_build: idx.map(bld), dl_conInfl: lim ? DL.conInfl : idx.map(() => 0), dl_csCap: DL.csCap, dl_legacy: DL.legacy,
       dl_doctors: DL.doctors, dl_nurses: DL.nurses, dl_teachersNew: DL.teachersNew, dl_builders: DL.builders,
-      dl_pipeline: idx.map((t) => pipelineCost(DL, P, t)), dl_lim: idx.map(() => (lim ? 1 : 0)) });
+      dl_pipeline: idx.map((t) => pipelineCost(DL, P, t)), dl_csCut: idx.map((t) => a(t) * Math.max(0, -X.civilServicePct)), dl_lim: idx.map(() => (lim ? 1 : 0)) });
     return out;
   };
   // Services see the money departments actually spend in a typical year, not the plan (macro.ts)

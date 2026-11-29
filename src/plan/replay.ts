@@ -25,7 +25,7 @@ export const CASES: Case[] = [
     tests: [
       { label: "Real GDP level after two years", unit: "%", dp: 1, model: (R) => R.gdpPct[1], actual: -1.4, source: "OBR, Forecast evaluation report (October 2013): consolidation is estimated to have reduced GDP growth by about 1.4% across 2010-11 and 2011-12", url: "https://obr.uk/fer/forecast-evaluation-report-october-2013/", note: "The OBR's estimate uses its own multipliers, the same ones this model uses, so a close match checks the plumbing more than the economics. Studies using higher multipliers (with interest rates at their floor) find larger effects." },
     ],
-    lesson: "The model reproduces the official estimate because it shares the OBR's multipliers. With Bank Rate at 0.5% in 2010 the Bank could not cut to offset the squeeze, which argues for higher multipliers then than now.",
+    lesson: "The model lands in the same range as the official estimate, a little smaller, because it shares the OBR's multipliers but phases the package in. With Bank Rate at 0.5% in 2010 the Bank could not cut to offset the squeeze, which argues for higher multipliers then than now.",
   },
   {
     id: "addrate", name: "Additional rate cut from 50p to 45p, 2013", when: "Budget 2012, effective April 2013",

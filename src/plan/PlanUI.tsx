@@ -23,13 +23,12 @@ export function DeliveryPanel({ R, now }: { R: Result; now?: number }) {
   const S = R.S, SB = R.SB, n = YEARS.length;
   if (!S.dl_nhsCap) return null;
   const on = S.dl_lim?.some((x) => x > 0);
-  const csCut = YEARS.map((_, t) => Math.max(0, -((R.csHeadcount[t] / (R.csHeadcount[0] && R.SB ? R.csHeadcount[0] / (1 + 0) : 1)) - 1) * 100));
   const rows = YEARS.map((y, t) => ({ y,
     nW: f(S.dl_nhsWant[t]), nU: f(S.dl_nhsUsed[t]), nC: f(S.dl_nhsCap[t]),
     tW: f(S.dl_teachWant[t]), tU: f(S.dl_teachUsed[t]), tC: f(S.dl_teachCap[t]),
     cD: f(S.dl_conDemand[t]), cC: f(S.dl_conCap[t]), cB: f(S.dl_build[t] * 100, 0), cI: f(S.dl_conInfl[t]),
     doc: f(S.dl_doctors[t] - SB.dl_doctors[t], 2), nur: f(S.dl_nurses[t] - SB.dl_nurses[t], 2), tea: f(S.dl_teachersNew[t] - SB.dl_teachersNew[t], 2), bld: f(S.dl_builders[t] - SB.dl_builders[t], 1),
-    leg: f(S.dl_legacy[t], 1), legB: f(SB.dl_legacy[t], 1), csC: f(S.dl_csCap[t], 1), cut: f(csCut[t], 1) }));
+    leg: f(S.dl_legacy[t], 1), legB: f(SB.dl_legacy[t], 1), csC: f(S.dl_csCap[t], 1), cut: f(S.dl_csCut?.[t] ?? 0, 1) }));
   const lost = (want: number[], used: number[]) => want.reduce((s, w, t) => s + Math.max(0, w - used[t]), 0);
   const nhsLost = lost(S.dl_nhsWant, S.dl_nhsUsed), teachLost = lost(S.dl_teachWant, S.dl_teachUsed);
   const conOver = S.dl_conDemand.map((d, t) => Math.max(0, d - S.dl_conCap[t])), conPeak = Math.max(...S.dl_conInfl);

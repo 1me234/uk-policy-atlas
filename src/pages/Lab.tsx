@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { FreeRange } from "../sim/FreeRange";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmt } from "../lib";
 import { Card, Page, Seg } from "../ui";
@@ -55,7 +56,7 @@ function CycleLab() {
         <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>{STAGES.find((s) => s.id === stage)!.d}</div>
         {CP.filter((p) => p.stage === stage).map((p) => <div key={p.id} className={`lever ${P[p.id] !== defaultCycleParams()[p.id] ? "on" : ""}`}>
           <div className="lever-head"><span>{p.label}</span><span className="lever-v">{p.unit === "£bn" ? `£${P[p.id]}bn` : `${P[p.id]}${p.unit && p.unit !== "£bn" ? (p.unit.startsWith("%") ? "%" : ` ${p.unit}`) : ""}`}</span></div>
-          <input type="range" min={p.min} max={p.max} step={p.step} value={P[p.id]} onChange={(e) => setv(p.id, +e.target.value)} aria-label={p.label} />
+          <FreeRange min={p.min} max={p.max} step={p.step} value={P[p.id]} onChange={(v) => setv(p.id, v)} label={p.label} />
           {p.note && <div className="muted" style={{ fontSize: 11.5 }}>{p.note}</div>}
         </div>)}
         <div className="controls" style={{ marginTop: 10 }}>{STAGES.map((s) => <button key={s.id} className={`seg ${stage === s.id ? "on" : ""}`} style={{ padding: "3px 8px" }} onClick={() => setStage(s.id)}>{s.n}</button>)}</div>

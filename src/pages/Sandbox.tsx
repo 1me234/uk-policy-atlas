@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { FreeRange } from "../sim/FreeRange";
 import { fmt, useData } from "../lib";
 import { Card, Drawer, Loading, Page, Seg } from "../ui";
 import { assess, Baseline, buildBaseline, Event, LAST_FORECAST, leverText, LEVERS, Levers, NumKey, Result, RULE_YEAR, Score, simulate, YEARS, ZERO } from "../sim/engine";
@@ -17,6 +18,7 @@ import { describeSubs, nSubs, SubPicker } from "../sim/SubsUI";
 import { METRIC } from "../sim/subs";
 import { ActSearch, DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw } from "../law/LawUI";
 import { InDepth } from "../econ/InDepth";
+import { PlanTab } from "../plan/PlanUI";
 
 // ---------- Saved games ----------
 const MAX_SAVES = 30;
@@ -124,7 +126,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
   const shocks = g.world ? g.shocks[t] ?? {} : {};
   const [draft, setDraft] = useState<Levers>(() => playerLevers(g.done ? { ...ZERO, ...g.turns.at(-1)?.levers } : g.draft ?? prev));
   const [ey, setEy] = useState(g.t);
-  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "depts" | "record" | "saves">("state");
+  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "plan" | "depts" | "record" | "saves">("state");
   const pop = usePopulation();
   // Autosave the budget being drafted, a second after the last change, so nothing is lost mid-year
   useEffect(() => {
@@ -208,7 +210,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
             {head && <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, [gr]: !o[gr] }))} aria-expanded={!!open[gr]}><span>{open[gr] ? "▾" : "▸"} {gr.replace(" and population", g.world ? "" : " and population")}</span>{n > 0 && <span className="pill">{n}</span>}</button>}
             {open[gr] && <div className={`lever ${draft[l.k] !== prev[l.k] ? "on" : ""}`} title={l.help}>
               <div className="lever-head"><span>{l.label}</span><span className="lever-v">{lv(l, draft[l.k])}{draft[l.k] !== prev[l.k] && <span className="muted"> (was {lv(l, prev[l.k])})</span>}</span></div>
-              <input type="range" min={bnd(l).min} max={bnd(l).max} step={l.step} value={draft[l.k]} onChange={(e) => set(l.k, +e.target.value)} onDoubleClick={() => set(l.k, prev[l.k])} aria-label={l.label} />
+              {l.opts ? <input type="range" min={l.min} max={l.max} step={1} value={draft[l.k]} onChange={(e) => set(l.k, +e.target.value)} onDoubleClick={() => set(l.k, prev[l.k])} aria-label={l.label} /> : <FreeRange min={bnd(l).min} max={bnd(l).max} step={l.step} value={draft[l.k]} onChange={(v) => set(l.k, v)} onReset={() => set(l.k, prev[l.k])} label={l.label} />}
             </div>}
           </React.Fragment>; })}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Major projects</span>{Object.keys(draft.projects ?? {}).length > 0 && <span className="pill">{Object.keys(draft.projects ?? {}).length}</span>}</button>
@@ -236,7 +238,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           <ul style={{ margin: "0 0 8px", paddingLeft: 18, fontSize: 13 }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
           <Impact R={R} S={Rstay} />
         </Card>}
-        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["depts", "Departments"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
+        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["depts", "Departments"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
         {tab === "state" && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Scorecard" sub={done ? "Where you leave the country, against the path it was on." : `Now (${YEARS[t]}) and at the end of the term if policy stays as set, against the path the country was on.`}>
             <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">{YEARS[t]}</th>{!done && <th className="n">{YEARS.at(-1)}</th>}</tr></thead><tbody>
@@ -259,6 +261,8 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
         {tab === "depts" && <Card title={`Machinery of government, ${YEARS[t]}`}><MogPanel ops={mog} setOps={setMog} t={t} fd={fd} editable={!g.done}
           impact={(w, wo) => <MogImpact B={B} t={t} R1={runWith(turnsNow, laws, { mog: w, responses })} R0={runWith(turnsNow, laws, { mog: wo, responses })} />} /></Card>}
         {tab === "econ" && <InDepth R={R} R0={base} P={P} y={ey} setY={setEy} />}
+        {tab === "plan" && <PlanTab R={R} R0={base} P={P} now={t} missions={g.missions ?? []} setMissions={(m) => save({ ...g, missions: m })} editable={!g.done} sig={JSON.stringify([g.turns, draft, g.laws, g.mog, g.responses])}
+          run={(PP) => { const b = simulate(B, ZERO, PP), tn = gameTurns(g.done ? g.turns : [...turnsBefore, { t, levers: levers(draft) }], { mog, responses }, fd); return [LE ? runWithLaws(B, tn, PP, laws, LE.E, LE.find, b) : simulateSchedule(B, tn, PP, b), b]; }} />}
         {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Who your plan affects" sub={`Your whole programme in ${YEARS[t]}, against the path the country was on. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base} y={t} pop={pop.uk} /></Card>
           <Card title="Population" sub="Mid-2025 estimates by nation and English region, with age structure."><PopulationTable pop={pop} R={R} y={t} /></Card>
