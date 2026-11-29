@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+
+import { FreeRange } from "../sim/FreeRange";
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmt, useData } from "../lib";
 import { Card, Loading, Source } from "../ui";
@@ -61,7 +63,7 @@ export function ReorgLab() {
         {plan.merges.map((g, i) => <div key={i} className="lever on" style={{ fontSize: 12.5 }}><div className="lever-head"><span>{g.map((x) => x.replace(/^Department (for|of) /, "")).join(" + ")}</span><button className="seg" style={{ padding: "0 6px" }} onClick={() => setPlan((p) => ({ ...p, merges: p.merges.filter((_, j) => j !== i) }))}>×</button></div></div>)}
         {([["relocatePct", "Move London posts to the regions", "%", 0, 80, 5], ["span", "Target span of control (0 = keep current)", "reports", 0, 15, 0.5], ["automatePct", "Automate administrative and executive officer work", "%", 0, 50, 1]] as const).map(([k, l, u, mn, mx, st]) => <div key={k} className={`lever ${plan[k] ? "on" : ""}`}>
           <div className="lever-head"><span>{l}</span><span className="lever-v">{plan[k] || (k === "span" ? `${cur.span.toFixed(1)} now` : 0)}{plan[k] ? ` ${u}` : ""}</span></div>
-          <input type="range" min={mn} max={mx} step={st} value={plan[k]} onChange={(e) => setPlan((p) => ({ ...p, [k]: +e.target.value }))} aria-label={l} />
+          <FreeRange min={mn} max={mx} step={st} value={plan[k]} onChange={(v) => setPlan((p) => ({ ...p, [k]: v }))} label={l} />
         </div>)}
         <div className="nav-group" style={{ padding: "10px 0 2px" }}>Scope</div>
         <select value={plan.scope[0] ?? ""} onChange={(e) => setPlan((p) => ({ ...p, scope: e.target.value ? [e.target.value] : [] }))} style={{ width: "100%" }}><option value="">Whole civil service</option>{D.depts.map((d) => <option key={d.name}>{d.name}</option>)}</select>
@@ -70,7 +72,7 @@ export function ReorgLab() {
         <select value={group} onChange={(e) => setGroup(e.target.value)} style={{ width: "100%" }}>{groups.map((g) => <option key={g}>{g}</option>)}</select>
         {RP.filter((p) => p.group === group).map((p) => <div key={p.id} className={`lever ${P[p.id] !== p.value ? "on" : ""}`}>
           <div className="lever-head"><span>{p.label}</span><span className="lever-v">{P[p.id]} {p.unit}</span></div>
-          <input type="range" min={p.min} max={p.max} step={p.step} value={P[p.id]} onChange={(e) => setP((x) => ({ ...x, [p.id]: +e.target.value }))} aria-label={p.label} />
+          <FreeRange min={p.min} max={p.max} step={p.step} value={P[p.id]} onChange={(v) => setP((x) => ({ ...x, [p.id]: v }))} label={p.label} />
           <div className="muted lever-help"><span className={`pill kind-${p.kind}`}>{p.kind}</span>{p.spread ? " Varies by ±" + Math.round(p.spread * 100) + "% across runs." : ""} {p.note}</div>
         </div>)}
       </aside>

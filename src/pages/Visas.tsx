@@ -1,4 +1,5 @@
 // Migration: net migration, visas by route, sector and occupation, who comes and where they live, and a model of
+import { FreeRange } from "../sim/FreeRange";
 // cutting or expanding visa routes that runs through the whole UK system model.
 import React, { useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -205,7 +206,7 @@ export function VisaModel() {
         {l.opts ? <><div className="lever-head"><span>{l.label}</span></div>
           <select value={v} onChange={(e) => set(l.k as keyof VisaLevers, +e.target.value)} aria-label={l.label} style={{ width: "100%", marginTop: 4 }}>{l.opts.map((o, i) => <option key={i} value={i}>{o}</option>)}</select></>
         : <><div className="lever-head"><span>{l.label}</span><span className="lever-v">{leverText(l, v)}</span></div>
-          <input type="range" min={l.min} max={l.max} step={l.step} value={v} onChange={(e) => set(l.k as keyof VisaLevers, +e.target.value)} onDoubleClick={() => set(l.k as keyof VisaLevers, 0)} aria-label={l.label} /></>}
+          <FreeRange min={l.min} max={l.max} step={l.step} value={v} onChange={(x) => set(l.k as keyof VisaLevers, x)} onReset={() => set(l.k as keyof VisaLevers, 0)} label={l.label} /></>}
         {l.help && <div className="muted lever-help">{l.help}</div>}
       </div>; })}
       <div className="controls"><a className="seg" href={scenarioLink(scen)}>Open in the full simulator</a><a className="seg" href="#/sandbox">Use in the sandbox</a></div>
