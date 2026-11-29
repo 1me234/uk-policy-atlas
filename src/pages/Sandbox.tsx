@@ -8,29 +8,21 @@ import { Charts, ProjectPicker } from "./Simulate";
 import { actUrl, useActs } from "./Laws";
 import { ACTION_LABEL, boundsAt, democracyAt, effectOf, LawChange, runWithLaws, useLawEffects, withChange } from "../law/statute";
 import { GroupEffects, LawImpact, PopulationTable, usePopulation } from "../law/Impact";
+import { Game, GAMES_KEY, gameTurns, inForce, News, readGames, SavePoint, writeGames } from "../sim/game";
+import { FnData, fnData, mogState, describeOp, MogOp, FUNCTIONS } from "../sim/mog";
+import { crisesAt, Response } from "../sim/crises";
+import { CrisisCards, MogPanel } from "../mog/MogUI";
+import { ImpactBreakdown } from "../law/Impact";
+import { describeSubs, nSubs, SubPicker } from "../sim/SubsUI";
+import { METRIC } from "../sim/subs";
 import { ActSearch, DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw } from "../law/LawUI";
+import { InDepth } from "../econ/InDepth";
 
 // ---------- Saved games ----------
-type News = { t: number; tone: Event["tone"]; text: string };
-export type Game = {
-  id: string; name: string; created: string; updated: string;
-  t: number; // the year being decided
-  turns: Turn[]; // one per enacted year: the whole policy in force from that year
-  world: boolean; seed: number;
-  shocks: Record<number, Partial<Levers>>; // world events in force from each year (cumulative)
-  news: News[]; done: boolean;
-  draft?: Levers; // an undone budget, offered back as the starting point
-  laws?: LawChange[]; // this game's own statute book: Acts repealed, amended or restored, by year
-  saves?: SavePoint[]; // save points inside this game, newest first
-  rev?: number; // bumped when a save point is loaded, so the screen reloads
-  draftAt?: string; // when the unenacted budget was last autosaved
-};
-type SavePoint = { id: string; label: string; at: string; state: Omit<Game, "saves"> };
 const MAX_SAVES = 30;
 const newId = () => Math.random().toString(36).slice(2, 10);
 const download = (name: string, data: unknown) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" })); a.download = `${name.replace(/\W+/g, "-")}.json`; a.click(); };
-const LS = "atlas-campaigns";
-const readGames = (): Game[] => { try { return JSON.parse(localStorage.getItem(LS) || "[]"); } catch { return []; } };
+export type { Game } from "../sim/game";
 const SHOCK_KEYS: NumKey[] = ["demandShock", "giltShock", "netMigration"];
 
 // ---------- World events ----------
@@ -63,7 +55,6 @@ function rollWorld(g: Game, t: number, R: Result, B: Baseline, dem?: Dem): { sho
 const sign = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}`;
 const lv = (l: (typeof LEVERS)[number], v: number) => leverText(l, v);
 const playerLevers = (L: Levers): Levers => { const x = { ...ZERO, ...L }; SHOCK_KEYS.forEach((k) => ((x as any)[k] = 0)); return x; };
-const inForce = (g: Game, t: number): Levers => { const p = [...g.turns].filter((x) => x.t < t).sort((a, b) => b.t - a.t)[0]; return p ? { ...ZERO, ...p.levers } : { ...ZERO }; };
 function describe(prev: Levers, L: Levers, B: Baseline, world: boolean): string[] {
   const out: string[] = [];
   for (const l of LEVERS) { if (world && SHOCK_KEYS.includes(l.k)) continue; if (L[l.k] !== prev[l.k]) out.push(`${l.label}: ${lv(l, prev[l.k])} → ${lv(l, L[l.k])}`); }
@@ -72,6 +63,7 @@ function describe(prev: Levers, L: Levers, B: Baseline, world: boolean): string[
     const p = B.projects.find((x) => x.id === id), v = lp[id] ?? 0;
     out.push(`${p?.name ?? id}: ${v === -100 ? "cancelled" : v === 0 ? "back to plan" : `${v > 0 ? "+" : ""}${v}% of planned spend`}`);
   }
+  out.push(...describeSubs(prev, L));
   return out;
 }
 const fmtv = (v: number, u: string) => u === "" ? fmt.n(v) : u === "% GDP" ? `${v.toFixed(1)}%` : u === "£bn" ? `${v < 0 ? "−" : ""}£${Math.abs(v).toFixed(1)}bn` : u === "m" ? `${v.toFixed(2)}m` : u.includes("vs baseline") ? `${sign(v, u.startsWith("%") ? 2 : 0)}${u.startsWith("%") ? "%" : "k"}` : `${fmt.n(v, Math.abs(v) < 10 ? 1 : 0)}${u.startsWith("k") ? "k" : ""}`;
@@ -85,13 +77,16 @@ export default function Sandbox() {
   const base = useMemo(() => B && simulate(B, ZERO, P), [B, P]);
   const [games, setGames] = useState<Game[]>(readGames);
   const [id, setId] = useState<string | null>(() => (location.hash.match(/[?&]g=([\w]+)/) || [])[1] ?? null);
-  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify(games)); } catch {} }, [games]);
+  useEffect(() => { writeGames(games); }, [games]);
+  // Pick up changes made elsewhere (another tab, or the map) to saved games
+  useEffect(() => { const f = (e: StorageEvent) => { if (e.key === GAMES_KEY) { const x = readGames(); if (JSON.stringify(x) !== JSON.stringify(games)) setGames(x); } }; addEventListener("storage", f); return () => removeEventListener("storage", f); }, [games]);
+  const fd = useMemo(() => d ? fnData(d[1], d[4]) : null, [d]);
   if (!B || !base) return <Loading />;
   const g = games.find((x) => x.id === id);
   const save = (x: Game) => setGames((gs) => [{ ...x, updated: new Date().toISOString() }, ...gs.filter((y) => y.id !== x.id)]);
   if (!g) return <Start games={games} open={setId} create={(name, world) => { const x: Game = { id: Math.random().toString(36).slice(2, 10), name, created: new Date().toISOString(), updated: "", t: 0, turns: [], world, seed: Math.floor(Math.random() * 1e9), shocks: {}, news: [], done: false }; save(x); setId(x.id); }}
     remove={(i) => setGames((gs) => gs.filter((x) => x.id !== i))} importGame={(x) => { save(x); setId(x.id); }} />;
-  return <Play key={`${g.id}-${g.t}-${g.done}-${g.turns.length}-${g.rev ?? 0}`} g={g} B={B} P={P} base={base} save={save} patch={(p) => setGames((gs) => gs.map((y) => y.id === g.id ? { ...y, ...p, updated: new Date().toISOString() } : y))} quit={() => setId(null)} />;
+  return <Play key={`${g.id}-${g.t}-${g.done}-${g.turns.length}-${g.rev ?? 0}`} g={g} B={B} P={P} base={base} fd={fd!} save={save} patch={(p) => setGames((gs) => gs.map((y) => y.id === g.id ? { ...y, ...p, updated: new Date().toISOString() } : y))} quit={() => setId(null)} />;
 }
 
 function Start({ games, open, create, remove, importGame }: { games: Game[]; open: (id: string) => void; create: (name: string, world: boolean) => void; remove: (id: string) => void; importGame: (g: Game) => void }) {
@@ -123,12 +118,13 @@ function Start({ games, open, create, remove, importGame }: { games: Game[]; ope
   </Page>;
 }
 
-function Play({ g, B, P, base, save, patch, quit }: { g: Game; B: Baseline; P: ParamValues; base: Result; save: (g: Game) => void; patch: (p: Partial<Game>) => void; quit: () => void }) {
+function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; P: ParamValues; base: Result; fd: FnData; save: (g: Game) => void; patch: (p: Partial<Game>) => void; quit: () => void }) {
   const t = g.done ? YEARS.length - 1 : g.t;
   const prev = inForce(g, t);
   const shocks = g.world ? g.shocks[t] ?? {} : {};
   const [draft, setDraft] = useState<Levers>(() => playerLevers(g.done ? { ...ZERO, ...g.turns.at(-1)?.levers } : g.draft ?? prev));
-  const [tab, setTab] = useState<"state" | "charts" | "people" | "record" | "saves">("state");
+  const [ey, setEy] = useState(g.t);
+  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "depts" | "record" | "saves">("state");
   const pop = usePopulation();
   // Autosave the budget being drafted, a second after the last change, so nothing is lost mid-year
   useEffect(() => {
@@ -147,14 +143,29 @@ function Play({ g, B, P, base, save, patch, quit }: { g: Game; B: Baseline; P: P
   const [lawSel, setLawSel] = useState<string | null>(null);
   const laws = g.laws ?? [];
   const setLaws = (f: (b: LawChange[]) => LawChange[]) => save({ ...g, laws: f(g.laws ?? []) });
-  const run = (turns: Turn[], book: LawChange[]) => LE ? runWithLaws(B, turns, P, book, LE.E, LE.find, base) : simulateSchedule(B, turns, P, base);
+  const mog = g.mog ?? [], responses = g.responses ?? [];
+  const setMog = (f: (o: MogOp[]) => MogOp[]) => save({ ...g, mog: f(g.mog ?? []) });
+  // The full pipeline: the player's budgets, then reorganisations and crisis responses, then laws
+  const runWith = (turns: Turn[], book: LawChange[], gm: Pick<Game, "mog" | "responses">) => { const tn = gameTurns(turns, gm, fd); return LE ? runWithLaws(B, tn, P, book, LE.E, LE.find, base) : simulateSchedule(B, tn, P, base); };
+  const run = (turns: Turn[], book: LawChange[]) => runWith(turns, book, { mog, responses });
   const R = useMemo(() => g.done ? run(g.turns, laws) : run([...turnsBefore, { t, levers: levers(draft) }], laws), [g, draft, LE]);
-  const Rstay = useMemo(() => run([...turnsBefore, { t, levers: levers(prev) }], laws.filter((c) => c.t < t)), [g, LE]);
+  const Rstay = useMemo(() => runWith([...turnsBefore, { t, levers: levers(prev) }], laws.filter((c) => c.t < t), { mog, responses: responses.filter((r) => r.t < t) }), [g, LE]);
+  // This year's problems, judged on the policy in force carried on, and what you chose to do about them
+  const crises = useMemo(() => g.done ? [] : crisesAt(B, Rstay, t, { mog, fd, dem: LE ? democracyAt(laws, t, LE.E, LE.find).score : 100, done: responses.filter((r) => r.t < t) }), [Rstay]);
+  const chosen = Object.fromEntries(responses.filter((r) => r.t === t).map((r) => [r.crisis, r.choice]));
+  const choose = (crisis: string, option: string) => {
+    const c = crises.find((x) => x.id === crisis)!, o = c.options.find((x) => x.id === option)!;
+    const rs = [...responses.filter((r) => !(r.t === t && r.crisis === crisis)), ...(chosen[crisis] === option ? [] : [{ t, crisis, choice: option, label: `${c.title}: ${o.label}`, moves: o.moves } as Response])];
+    let mg = mog.filter((m) => !(m.t === t && m.op === "restore" && c.options.some((x) => x.restore === (m as any).fn)));
+    if (o.restore && chosen[crisis] !== option) { const f = FUNCTIONS.find((x) => x.id === o.restore)!; const st = mogState(mog, t); mg = [...mg, { t, op: "restore", fn: f.id, to: st.depts.find((d) => d.id === f.home)?.id ?? st.depts[0].id }]; }
+    save({ ...g, responses: rs, mog: mg });
+  };
   const now = useMemo(() => assess(B, R, t), [R, t]);
   const lawsNow = laws.filter((c) => c.t === t);
   const bnd = useMemo(() => boundsAt(laws, t, LE?.E, LE?.find), [laws, t, LE]);
   const myActs = useMemo(() => [...new Set([...(LE?.E.acts.filter((a) => a.new).map((a) => a.title) ?? []), ...laws.filter((c) => c.action === "enact").map((c) => c.act)])], [laws, LE]);
-  const changes = [...describe(prev, levers(draft), B, g.world), ...(LE ? lawsNow.map((c) => `${ACTION_LABEL[c.action]}: ${c.act}${c.action === "amend" ? ` (${effectOf(c, LE.E, LE.find(c.act)).label})` : ""}`) : [])];
+  const changes = [...describe(prev, levers(draft), B, g.world), ...(LE ? lawsNow.map((c) => `${ACTION_LABEL[c.action]}: ${c.act}${c.action === "amend" ? ` (${effectOf(c, LE.E, LE.find(c.act)).label})` : ""}`) : []),
+    ...mog.filter((o) => o.t === t).map((o) => describeOp(o, mog)), ...responses.filter((r) => r.t === t && r.choice !== "ignore").map((r) => r.label)];
   const set = (k: keyof Levers, v: number) => setDraft((x) => ({ ...x, [k]: v }));
   const turnsNow = [...turnsBefore, { t, levers: levers(draft) }];
   const savePoint = (label: string) => { const { saves, ...state } = { ...g, draft: playerLevers(draft) }; save({ ...g, draft: playerLevers(draft), saves: [{ id: newId(), label: label.trim() || `${YEARS[t]}, ${new Date().toLocaleString()}`, at: new Date().toISOString(), state }, ...(saves ?? [])].slice(0, MAX_SAVES) }); };
@@ -176,7 +187,7 @@ function Play({ g, B, P, base, save, patch, quit }: { g: Game; B: Baseline; P: P
   const undo = () => {
     const last = [...g.turns].sort((a, b) => b.t - a.t)[0]; if (!last) return;
     const keep = Object.fromEntries(Object.entries(g.shocks).filter(([k]) => +k <= last.t));
-    save({ ...g, done: false, t: last.t, turns: g.turns.filter((x) => x !== last), draft: last.levers, laws: laws.filter((c) => c.t <= last.t), shocks: keep, news: g.news.filter((n) => n.t <= last.t) });
+    save({ ...g, done: false, t: last.t, turns: g.turns.filter((x) => x !== last), draft: last.levers, laws: laws.filter((c) => c.t <= last.t), mog: mog.filter((o) => o.t <= last.t), responses: responses.filter((r) => r.t <= last.t), shocks: keep, news: g.news.filter((n) => n.t <= last.t) });
   };
 
   let group = "";
@@ -202,6 +213,8 @@ function Play({ g, B, P, base, save, patch, quit }: { g: Game; B: Baseline; P: P
           </React.Fragment>; })}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, projects: !o.projects }))} aria-expanded={!!open.projects}><span>{open.projects ? "▾" : "▸"} Projects, investments &amp; contracts</span>{Object.keys(draft.projects ?? {}).length > 0 && <span className="pill">{Object.keys(draft.projects ?? {}).length}</span>}</button>
         {open.projects && <ProjectPicker B={B} L={draft} setL={setDraft} />}
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, subs: !o.subs }))} aria-expanded={!!open.subs}><span>{open.subs ? "▾" : "▸"} Spending in detail</span>{nSubs(draft) > 0 && <span className="pill">{nSubs(draft)}</span>}</button>
+        {open.subs && <SubPicker B={B} L={draft} setL={setDraft} prev={prev} />}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, laws: !o.laws }))} aria-expanded={!!open.laws}><span>{open.laws ? "▾" : "▸"} Laws and powers</span>{lawsNow.length > 0 && <span className="pill">{lawsNow.length}</span>}</button>
         {open.laws && LE && actsD && <div style={{ fontSize: 12.5 }}>
           <div className="muted" style={{ margin: "4px 0 6px" }}>Change any Act of Parliament from {YEARS[t]}, or pass a new one. Each change shows its legal, fiscal, diplomatic and social knock-ons. Laws can move any lever and grant powers that let levers go further than normal; you can give any change effects of your own.</div>
@@ -217,15 +230,18 @@ function Play({ g, B, P, base, save, patch, quit }: { g: Game; B: Baseline; P: P
 
       <div className="sim-out">
         <Dashboard R={R} Rstay={Rstay} B={B} t={t} done={g.done} />
+        {crises.length > 0 && <Card title={`Decisions for ${YEARS[t]} (${crises.length})`} sub="Problems your government faces now or next year if nothing changes. Each response feeds into the model; pick one, or hold your course. Click again to undo a choice." style={{ marginTop: 14 }}>
+          <CrisisCards crises={crises} chosen={chosen} choose={choose} /></Card>}
         {!g.done && changes.length > 0 && <Card title={`Your budget for ${YEARS[t]}`} sub="What changes, and what it does by the end of the term against carrying on with last year's policy." style={{ marginTop: 14 }}>
           <ul style={{ margin: "0 0 8px", paddingLeft: 18, fontSize: 13 }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
           <Impact R={R} S={Rstay} />
         </Card>}
-        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
+        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["depts", "Departments"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
         {tab === "state" && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Scorecard" sub={done ? "Where you leave the country, against the path it was on." : `Now (${YEARS[t]}) and at the end of the term if policy stays as set, against the path the country was on.`}>
             <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">{YEARS[t]}</th>{!done && <th className="n">{YEARS.at(-1)}</th>}</tr></thead><tbody>
               {R.scores.map((s, i) => { const n0 = now.scores[i]; const b1 = better(n0), b2 = better(s);
+                if (s.detail && b1 == null && b2 == null) return null; // outcomes of spending in detail show only when they move
                 const show = (x: Score, b: boolean | null) => <td className="n" style={{ fontWeight: 600, color: b == null ? undefined : b ? "var(--green)" : "var(--red)" }}>{fmtv(x.scen, x.unit)}</td>;
                 return <tr key={s.label}><td>{s.label.replace(/ \d{4}-\d\d$/, "")}</td><td className="n muted">{s.unit.includes("vs baseline") ? "–" : fmtv(n0.base, s.unit)}</td>{show(n0, b1)}{!done && show(s, b2)}</tr>; })}
             </tbody></table>
@@ -240,6 +256,9 @@ function Play({ g, B, P, base, save, patch, quit }: { g: Game; B: Baseline; P: P
         </div>}
         {tab === "charts" && <Charts R={R} B={B} now={t} />}
         {tab === "record" && <Record g={g} B={B} />}
+        {tab === "depts" && <Card title={`Machinery of government, ${YEARS[t]}`}><MogPanel ops={mog} setOps={setMog} t={t} fd={fd} editable={!g.done}
+          impact={(w, wo) => <MogImpact B={B} t={t} R1={runWith(turnsNow, laws, { mog: w, responses })} R0={runWith(turnsNow, laws, { mog: wo, responses })} />} /></Card>}
+        {tab === "econ" && <InDepth R={R} R0={base} P={P} y={ey} setY={setEy} />}
         {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Who your plan affects" sub={`Your whole programme in ${YEARS[t]}, against the path the country was on. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base} y={t} pop={pop.uk} /></Card>
           <Card title="Population" sub="Mid-2025 estimates by nation and English region, with age structure."><PopulationTable pop={pop} R={R} y={t} /></Card>
@@ -281,7 +300,12 @@ function Impact({ R, S }: { R: Result; S: Result }) {
     ["Homes built a year", R.S.homes[T] - S.S.homes[T], "k"], ["Spare prison places", (R.S.prisonCap[T] - R.S.prisonPop[T]) - (S.S.prisonCap[T] - S.S.prisonPop[T]), "k"], ["Council reserves", R.laReserves[T] - S.laReserves[T], "£bn"],
   ];
   const good = (l: string, v: number) => /Borrowing|Debt|waiting|poverty/.test(l) ? v < 0 : v > 0;
-  return <div className="grid g3" style={{ gap: 6 }}>{rows.filter(([, v]) => Math.abs(v) > 0.005).map(([l, v, u]) => <div key={l} style={{ fontSize: 12.5 }}><span className="muted">{l}</span><br /><b style={{ color: good(l, v) ? "var(--green)" : "var(--red)" }}>{sign(v, u === "k" ? 0 : u === "m" ? 2 : 1)}{u === "£bn" ? "bn" : ` ${u}`}</b></div>)}</div>;
+  // What the spending in detail buys: the outcomes this budget moves most, against carrying on as you are
+  const det = R.scores.map((s, i) => ({ s, d: s.scen - S.scores[i].scen })).filter(({ s, d }) => s.detail && Math.abs(d) > Math.max(1e-3, Math.abs(s.base) * 2e-3))
+    .sort((a, b) => Math.abs(b.d / (b.s.base || 1)) - Math.abs(a.d / (a.s.base || 1))).slice(0, 9);
+  return <><div className="grid g3" style={{ gap: 6 }}>{rows.filter(([, v]) => Math.abs(v) > 0.005).map(([l, v, u]) => <div key={l} style={{ fontSize: 12.5 }}><span className="muted">{l}</span><br /><b style={{ color: good(l, v) ? "var(--green)" : "var(--red)" }}>{sign(v, u === "k" ? 0 : u === "m" ? 2 : 1)}{u === "£bn" ? "bn" : ` ${u}`}</b></div>)}</div>
+    {det.length > 0 && <div className="grid g3" style={{ gap: 6, marginTop: 8 }}>{det.map(({ s, d }) => { const M = METRIC[s.detail!], g = s.higherIsBetter == null ? undefined : (d > 0) === s.higherIsBetter;
+      return <div key={s.detail} style={{ fontSize: 12.5 }}><span className="muted">{s.label}</span><br /><b style={{ color: g == null ? undefined : g ? "var(--green)" : "var(--red)" }}>{sign(d, M.dp ?? 0)}{s.unit && !s.unit.includes("vs") ? ` ${s.unit}` : s.unit.includes("vs") ? ` ${s.unit.replace(" vs baseline", "")}` : ""}</b></div>; })}</div>}</>;
 }
 
 function Verdict({ R }: { R: Result }) {
@@ -302,7 +326,7 @@ function Record({ g, B }: { g: Game; B: Baseline }) {
     <div className="timeline">{turns.map((x) => { const c = describe(prev, { ...ZERO, ...x.levers }, B, g.world); prev = { ...ZERO, ...x.levers };
       const news = g.news.filter((n) => n.t === x.t);
       const lc = LE ? (g.laws ?? []).filter((l) => l.t === x.t).map((l) => `${ACTION_LABEL[l.action]}: ${l.act}${l.action === "amend" ? ` (${effectOf(l, LE.E, LE.find(l.act)).label})` : ""}`) : [];
-      c.push(...lc);
+      c.push(...lc, ...(g.mog ?? []).filter((o) => o.t === x.t).map((o) => describeOp(o, g.mog ?? [])), ...(g.responses ?? []).filter((r) => r.t === x.t).map((r) => r.choice === "ignore" ? `${r.label.split(":")[0]}: held course` : r.label));
       return <div key={x.t} className="tl-item" style={{ marginBottom: 12 }}>
         <b>{YEARS[x.t]}</b>
         {news.map((n, i) => <div key={i} className={`flag ${n.tone === "good" ? "good" : n.tone === "info" ? "gap" : ""}`} style={{ margin: "4px 0", fontSize: 12.5 }}>{n.text}</div>)}
@@ -335,3 +359,7 @@ function Saves({ g, t, savePoint, loadPoint, saveCopy, remove }: { g: Game; t: n
   </div>;
 }
 
+
+function MogImpact({ B, t, R1, R0 }: { B: Baseline; t: number; R1: Result; R0: Result }) {
+  return <div className="card" style={{ padding: "8px 10px" }}><ImpactBreakdown B={B} R1={R1} R0={R0} t={t} compact /></div>;
+}

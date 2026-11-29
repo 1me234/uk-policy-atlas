@@ -280,6 +280,11 @@
 "group": "Money"
 },
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "findings",
 "label": "Findings & plan",
 "group": "Explore"
@@ -423,6 +428,11 @@
 ],
 "pages": [
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "findings",
 "label": "Findings & plan",
 "group": "Explore"
@@ -540,6 +550,11 @@
 "councils"
 ],
 "pages": [
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
 {
 "key": "findings",
 "label": "Findings & plan",
@@ -738,6 +753,11 @@
 ],
 "pages": [
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "councils",
 "label": "Councils",
 "group": "Places"
@@ -772,6 +792,11 @@
 "geography"
 ],
 "pages": [
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
 {
 "key": "sources",
 "label": "Sources & catalogue",
@@ -1129,6 +1154,11 @@
 "geography"
 ],
 "pages": [
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
 {
 "key": "councils",
 "label": "Councils",
@@ -1641,6 +1671,71 @@
 ]
 },
 {
+"file": "places",
+"bytes": 67536,
+"source": "HM Treasury, Country and Regional Analysis (PESA 2025, chapter 9)",
+"url": "https://www.gov.uk/government/statistics/public-expenditure-statistical-analyses-2025",
+"more_sources": [
+{
+"name": "ONS Postcode Directory (latest), via the ONS Open Geography Portal",
+"url": "https://geoportal.statistics.gov.uk/"
+}
+],
+"note": "Identifiable spending on services: spending that can be attributed to the people of a nation or region. About a sixth of spending (defence, debt interest, most international) is not identifiable and is left out. Outturn, nominal \u00a3.",
+"tables": [
+{
+"name": "regional",
+"n": 4,
+"fields": [
+"years",
+"functions",
+"per_head",
+"total_m"
+],
+"keyed": true
+},
+{
+"name": "postcodes",
+"n": 526,
+"fields": [
+"AB10 1BJ",
+"AL10 8YE",
+"AL10 9TW",
+"AL5 4GZ",
+"B1 1BB",
+"B1 1BD",
+"B15 2GW",
+"B2 4AJ",
+"B3 1AQ",
+"B31 2AP",
+"B31 5HE",
+"B37 7YD",
+"B37 7YN",
+"B4 6GA",
+"B4 6WR",
+"B4 7ET",
+"B4 7PS",
+"B4 7WB",
+"B47 6EQ",
+"B49 5ED",
+"B5 4UA",
+"B69 3DB",
+"B69 9EN",
+"B7 4AG"
+],
+"keyed": true
+}
+],
+"domains": [],
+"pages": [
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+}
+]
+},
+{
 "file": "policy_history",
 "bytes": 15215,
 "source": null,
@@ -1730,6 +1825,11 @@
 "group": "Services"
 },
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "findings",
 "label": "Findings & plan",
 "group": "Explore"
@@ -1778,6 +1878,11 @@
 "education"
 ],
 "pages": [
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
 {
 "key": "findings",
 "label": "Findings & plan",
@@ -1870,6 +1975,11 @@
 "councils"
 ],
 "pages": [
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
 {
 "key": "findings",
 "label": "Findings & plan",
@@ -2111,6 +2221,71 @@
 ]
 },
 {
+"file": "visas",
+"bytes": 104931,
+"source": "Home Office, Immigration system statistics, year ending september 2026",
+"url": "https://www.gov.uk/government/statistical-data-sets/immigration-system-statistics-data-tables",
+"more_sources": [],
+"note": null,
+"tables": [
+{
+"name": "sources",
+"n": 3,
+"fields": [
+"name",
+"url",
+"files"
+]
+},
+{
+"name": "top_nationalities",
+"n": 4,
+"fields": [
+"work",
+"worker",
+"study",
+"family"
+],
+"keyed": true
+},
+{
+"name": "by_region",
+"n": 3,
+"fields": [
+"Work",
+"Study",
+"Family"
+],
+"keyed": true
+},
+{
+"name": "occupation",
+"n": 5,
+"fields": [
+"industry",
+"major",
+"subgroup",
+"industry_by_route",
+"top_units"
+],
+"keyed": true
+},
+{
+"name": "study_nationality",
+"n": 15,
+"fields": []
+}
+],
+"domains": [],
+"pages": [
+{
+"key": "migration",
+"label": "Borders, asylum & removals",
+"group": "Machinery"
+}
+]
+},
+{
 "file": "welfare",
 "bytes": 1331151,
 "source": "DWP, Benefit expenditure and caseload tables 2026 (Spring Forecast 2026)",
@@ -2247,6 +2422,11 @@
 "group": "Services"
 },
 {
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
+},
+{
 "key": "councils",
 "label": "Councils",
 "group": "Places"
@@ -2339,6 +2519,11 @@
 "key": "migration",
 "label": "Borders, asylum & removals",
 "group": "Machinery"
+},
+{
+"key": "places",
+"label": "UK map: areas and spending",
+"group": "Places"
 },
 {
 "key": "map",

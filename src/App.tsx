@@ -4,6 +4,7 @@ import Spending from "./pages/Spending";
 import Departments from "./pages/Departments";
 import Projects from "./pages/Projects";
 import InfraMap from "./pages/InfraMap";
+import Places from "./pages/Places";
 import Councils from "./pages/Councils";
 import NHS from "./pages/NHS";
 import Education from "./pages/Education";
@@ -40,6 +41,7 @@ const NAV: [string, string, string, React.FC][] = [
   ["Machinery", "projects", "Projects & investment", Projects],
   ["Machinery", "foreign", "Foreign affairs & defence", Foreign],
   ["Machinery", "migration", "Borders, asylum & removals", Migration],
+  ["Places", "places", "UK map: areas and spending", Places],
   ["Places", "map", "Infrastructure map", InfraMap],
   ["Places", "councils", "Councils", Councils],
   ["Services", "nhs", "NHS", NHS],

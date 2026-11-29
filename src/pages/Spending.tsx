@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { COLORS, fmt, useData } from "../lib";
 import { Card, Loading, Page, Seg, Table } from "../ui";
+import { AREAS, drives, subsOf } from "../sim/subs";
 
 export default function Spending() {
   const d = useData("spending", "fiscal");
@@ -44,6 +45,15 @@ export default function Spending() {
     </div>
     <Card title="Spending by sub-function (COFOG)" sub="£ million. The finest public breakdown of what money is spent on across all of the public sector." source={sp.source} style={{ marginTop: 14 }}>
       <Table rows={sub.rows.filter((r: any) => r.values)} initial={`v${sub.years.length - 1}`} cols={[{ k: "l", h: "Sub-function", v: (r: any) => r.label }, ...sub.years.map((y: string, i: number) => ({ k: `v${i}`, h: y, n: true, v: (r: any) => r.values[i], f: (r: any) => fmt.n(r.values[i]) })), { k: "g", h: "Change since 2020-21", n: true, v: (r: any) => r.values[0] ? (r.values.at(-1) / r.values[0] - 1) * 100 : null, f: (r: any) => r.values[0] ? fmt.pct((r.values.at(-1) / r.values[0] - 1) * 100, 0) : "–" }]} />
+    </Card>
+    <Card title="What each budget is spent on, in detail" sub={<>The subsections the simulator and sandbox let you fund one by one, with 2026-27 baselines (£bn a year) and what each drives. Green tags are official figures, blue research estimates, amber stated assumptions. <a href="#/simulate">Try them in the simulator</a>.</>} style={{ marginTop: 14 }}>
+      <Table rows={AREAS.flatMap((a) => subsOf(a.id).map((s) => ({ a, s })))} initial="b" max={200} cols={[
+        { k: "a", h: "Budget", v: (r: any) => r.a.label },
+        { k: "l", h: "Subsection", v: (r: any) => r.s.label },
+        { k: "b", h: "£bn a year", n: true, v: (r: any) => r.s.base, f: (r: any) => r.s.base.toFixed(2) },
+        { k: "k", h: "Basis", v: (r: any) => r.s.kind, f: (r: any) => <span className={`pill kind-${r.s.kind}`} title={[r.s.source, r.s.note].filter(Boolean).join(". ")}>{r.s.kind}</span> },
+        { k: "d", h: "Drives", v: (r: any) => drives(r.s).join(", ") },
+      ]} />
     </Card>
   </Page>;
 }
