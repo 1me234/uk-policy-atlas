@@ -61,7 +61,7 @@ export default function DraftPage() {
       <aside className="card sim-levers">
         <h3>Your drafts</h3>
         {drafts.length === 0 && <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>No drafts yet. Start one, or open a landmark Act in the laws section and choose "Draft an amendment".</div>}
-        {drafts.map((d) => <div key={d.id} className={`lever ${d.id === cur ? "on" : ""}`} style={{ cursor: "pointer" }} onClick={() => setCur(d.id)}>
+        {drafts.map((d) => <div key={d.id} className={`lever ${d.id === cur ? "on" : ""}`} style={{ cursor: "pointer" }} role="button" data-click aria-current={d.id === cur ? "true" : undefined} onClick={() => setCur(d.id)}>
           <div className="lever-head"><span>{d.title}</span></div><div className="muted" style={{ fontSize: 12 }}>{d.kind} · {d.stage}</div></div>)}
       </aside>
       {!D ? <Card title="Start a draft">Use <b>New draft</b>, or go to <a href="#/laws">Laws</a> and pick an Act to amend.</Card> :
