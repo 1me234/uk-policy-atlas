@@ -13,6 +13,7 @@ import { gameTurns } from "../sim/game";
 import { simulateSchedule } from "../sim/campaign";
 import { MogPanel } from "../mog/MogUI";
 import { InDepth } from "../econ/InDepth";
+import { AidPicker, nStatecraft, OwnershipPicker, StatecraftPanel } from "../world/StatecraftUI";
 import { PlanTab } from "../plan/PlanUI";
 import { Mission, PRESET_MISSIONS } from "../plan/missions";
 import { ImpactBreakdown } from "../law/Impact";
@@ -39,7 +40,7 @@ export default function Simulate() {
   const [L, setL] = useState<Levers>({ ...ZERO, ...(init?.levers ?? {}) });
   const [over, setOver] = useState<Partial<ParamValues>>(init?.params ?? {});
   const [yr, setYr] = useState(YEARS.indexOf(RULE_YEAR));
-  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "econ" | "depts" | "plan" | "params">("overview");
+  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "econ" | "world" | "plan" | "depts" | "params">("overview");
   const [open, setOpen] = useState<Record<string, boolean>>({ Tax: true });
   const [saved, setSaved] = useState<Scenario[]>(readSaved);
   const [copied, setCopied] = useState(false);
@@ -99,6 +100,10 @@ export default function Simulate() {
         {open.projects && <ProjectPicker B={B} L={L} setL={setL} />}
         <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, subs: !o.subs }))} aria-expanded={!!open.subs}><span>{open.subs ? "▾" : "▸"} Spending in detail</span>{nSubs(L) > 0 && <span className="pill">{nSubs(L)}</span>}</button>
         {open.subs && <SubPicker B={B} L={L} setL={setL} />}
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, own: !o.own }))} aria-expanded={!!open.own}><span>{open.own ? "▾" : "▸"} Nationalise firms</span>{Object.keys(L.own ?? {}).length > 0 && <span className="pill">{Object.keys(L.own ?? {}).length}</span>}</button>
+        {open.own && <OwnershipPicker L={L} setL={setL} />}
+        <button className="lever-group" onClick={() => setOpen((o) => ({ ...o, aid: !o.aid }))} aria-expanded={!!open.aid}><span>{open.aid ? "▾" : "▸"} Aid by country</span>{Object.keys(L.aid ?? {}).length > 0 && <span className="pill">{Object.keys(L.aid ?? {}).length}</span>}</button>
+        {open.aid && <AidPicker L={L} setL={setL} />}
         <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Double-click a slider to reset it.</div>
       </aside>
 
@@ -106,7 +111,7 @@ export default function Simulate() {
         <Headline R={R} B={B} yr={yr} />
         {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} impact={impactOf} /></Card>}
         <div className="controls" style={{ marginTop: 14 }}>
-          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["plan", "Delivery, missions and uncertainty"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
+          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["world", "Utilities, trade and defence"], ["plan", "Delivery, missions and uncertainty"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
           {(tab === "system") && <label className="muted" style={{ marginLeft: "auto" }}>Year <select value={yr} onChange={(e) => setYr(+e.target.value)}>{YEARS.map((y, i) => <option key={y} value={i}>{y}{i > LAST_FORECAST ? " (extrapolated)" : ""}</option>)}</select></label>}
         </div>
         {tab === "overview" && <Overview R={R} />}
@@ -118,11 +123,12 @@ export default function Simulate() {
         {tab === "depts" && fd && <Card title="Machinery of government" sub={`Changes take effect in ${YEARS[L.start]}, the year your policy starts. Saved in this browser.`}><MogPanel ops={mog} setOps={setMog} t={L.start} fd={fd}
           impact={(w, wo) => <div className="card" style={{ padding: "8px 10px" }}><ImpactBreakdown B={B} R1={runOps(w)!} R0={runOps(wo)!} t={L.start} compact /></div>} /></Card>}
         {tab === "econ" && base && <InDepth R={R} R0={base} P={P} y={yr} setY={setYr} />}
+        {tab === "world" && base && <StatecraftPanel R={R} R0={base} P={P} L={L} y={yr} setY={setYr} />}
         {tab === "people" && pop && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Who this plan affects" sub={`In ${YEARS[yr]}, against the baseline. Group sizes are today's.`}><GroupEffects B={B} R1={R} R0={base!} y={yr} pop={pop.uk} /></Card>
           <Card title="Population" sub="Mid-2025 estimates by nation and English region, with age structure."><PopulationTable pop={pop} R={R} y={yr} /></Card>
         </div>}
-        {active.length === 0 && nProj === 0 && !nSubs(L) && (tab === "system" || tab === "overview") && <div className="flag gap" style={{ marginTop: 12 }}>Move a lever on the left or load a preset to see a policy spread through the system. The baseline is the OBR forecast with no change in policy.</div>}
+        {active.length === 0 && nProj === 0 && !nSubs(L) && !nStatecraft(L) && (tab === "system" || tab === "overview") && <div className="flag gap" style={{ marginTop: 12 }}>Move a lever on the left or load a preset to see a policy spread through the system. The baseline is the OBR forecast with no change in policy.</div>}
         <Card title="What this model is, and is not" style={{ marginTop: 14 }}>
           <div className="prose muted" style={{ fontSize: 13 }}>
             <p>This is a transparent, small, linear model in the spirit of the OBR's own costings, built so you can see every step and argue with every number. Each run works through four stages. First, services and people: waiting lists, hospital beds, teachers, police, prisons, homes, temporary accommodation, poverty and the number of people in work. Second, money: tax, spending by programme, Barnett consequentials for the devolved governments, and the cost or saving that follows from the first stage. Third, the economy. Fourth, feedback into borrowing and debt. Tax yields come from HMRC's ready reckoner, which already includes behavioural responses, and are only valid for changes of a few points. Demand effects use the OBR's multipliers and fade as monetary policy responds. Public investment adds to potential output using the OBR's estimate. Any change in output then feeds back into borrowing through automatic stabilisers, and extra debt carries interest.</p>
