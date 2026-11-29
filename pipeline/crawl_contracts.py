@@ -18,7 +18,7 @@ os.makedirs("raw/contracts", exist_ok=True)
 def get(url):
     for attempt in range(8):
         try:
-            return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120).read())
+            return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120).read().decode("utf-8", "replace"))  # some pages carry stray non-UTF-8 bytes
         except Exception as e:
             print(SRC, YEAR, "retry", attempt, str(e)[:120], flush=True); time.sleep(min(300, 10 * 2 ** attempt))
     return None
