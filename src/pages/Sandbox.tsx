@@ -18,6 +18,7 @@ import { describeSubs, nSubs, SubPicker } from "../sim/SubsUI";
 import { METRIC } from "../sim/subs";
 import { ActSearch, DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw } from "../law/LawUI";
 import { InDepth } from "../econ/InDepth";
+import { FinanceUI } from "../econ/FinanceUI";
 import { AidPicker, describeStatecraft, OwnershipPicker, StatecraftPanel } from "../world/StatecraftUI";
 import { GEO_OPTS } from "../sim/world";
 import { PlanTab } from "../plan/PlanUI";
@@ -132,7 +133,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
   const shocks = g.world ? g.shocks[t] ?? {} : {};
   const [draft, setDraft] = useState<Levers>(() => playerLevers(g.done ? { ...ZERO, ...g.turns.at(-1)?.levers } : g.draft ?? prev));
   const [ey, setEy] = useState(g.t);
-  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "world" | "plan" | "depts" | "record" | "saves">("state");
+  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "fin" | "world" | "plan" | "depts" | "record" | "saves">("state");
   const pop = usePopulation();
   // Autosave the budget being drafted, a second after the last change, so nothing is lost mid-year
   useEffect(() => {
@@ -248,7 +249,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           <ul style={{ margin: "0 0 8px", paddingLeft: 18, fontSize: 13 }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
           <Impact R={R} S={Rstay} />
         </Card>}
-        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["world", "Utilities, trade and defence"], ["depts", "Departments"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
+        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["fin", "Taxes, the Bank and housing"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["world", "Utilities, trade and defence"], ["depts", "Departments"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
         {tab === "state" && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Scorecard" sub={done ? "Where you leave the country, against the path it was on." : `Now (${YEARS[t]}) and at the end of the term if policy stays as set, against the path the country was on.`}>
             <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">{YEARS[t]}</th>{!done && <th className="n">{YEARS.at(-1)}</th>}</tr></thead><tbody>
@@ -271,6 +272,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
         {tab === "depts" && <Card title={`Machinery of government, ${YEARS[t]}`}><MogPanel ops={mog} setOps={setMog} t={t} fd={fd} editable={!g.done}
           impact={(w, wo) => <MogImpact B={B} t={t} R1={runWith(turnsNow, laws, { mog: w, responses })} R0={runWith(turnsNow, laws, { mog: wo, responses })} />} /></Card>}
         {tab === "econ" && <InDepth R={R} R0={base} P={P} y={ey} setY={setEy} />}
+        {tab === "fin" && <FinanceUI R={R} R0={base} P={P} y={ey} setY={setEy} />}
         {tab === "world" && <StatecraftPanel R={R} R0={base} P={P} L={{ ...levers(draft), start: [...g.turns, { t, levers: levers(draft) }].filter((x) => x.levers.cycle).sort((a, b) => a.t - b.t)[0]?.t ?? t }} y={ey} setY={setEy} />}
         {tab === "plan" && <PlanTab R={R} R0={base} P={P} now={t} missions={g.missions ?? []} setMissions={(m) => save({ ...g, missions: m })} editable={!g.done} sig={JSON.stringify([g.turns, draft, g.laws, g.mog, g.responses])}
           run={(PP) => { const b = simulate(B, ZERO, PP), tn = gameTurns(g.done ? g.turns : [...turnsBefore, { t, levers: levers(draft) }], { mog, responses }, fd); return [LE ? runWithLaws(B, tn, PP, laws, LE.E, LE.find, b) : simulateSchedule(B, tn, PP, b), b]; }} />}
