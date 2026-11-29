@@ -4,6 +4,7 @@
 import { MACRO_PARAMS } from "./macro";
 import { VISA_PARAMS } from "./migration";
 import { SC_PARAMS } from "./statecraft";
+import { DELIVERY_PARAMS } from "./delivery";
 
 export type ParamKind = "official" | "research" | "assumption";
 export type Param = { id: string; group: string; label: string; value: number; unit: string; kind: ParamKind; source?: string; url?: string; note?: string; min?: number; max?: number; step?: number };
@@ -170,6 +171,7 @@ export const PARAMS: Param[] = [
   ...MACRO_PARAMS,
   ...VISA_PARAMS,
   ...SC_PARAMS,
+  ...DELIVERY_PARAMS,
 ];
 
 export type ParamValues = Record<string, number>;
