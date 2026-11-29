@@ -5,6 +5,7 @@ import { assess, Baseline, buildBaseline, LEVERS, NumKey, Result, YEARS } from "
 import { defaultParams, ParamValues } from "../sim/params";
 import { useData } from "../lib";
 import type { LawChange } from "./statute";
+import { placeMix, titleCase, visaBreakdown } from "../sim/visaPeople";
 
 const T = YEARS.length - 1;
 const sgn = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}`;
@@ -47,12 +48,14 @@ export function usePopulation() {
 type Group = { name: string; size?: (p: Pop, R: Result, y: number) => number; sizeNote?: string; scores: string[]; lines: string[] };
 const GROUPS: Group[] = [
   { name: "Children (under 18)", size: (p) => p.u18, scores: ["Children in relative poverty", "Teachers (FTE)", "SEND deficit"], lines: ["schools", "highNeeds", "teacherPay", "earlyYears", "uc"] },
-  { name: "Working-age adults (18 to 64)", size: (p) => p.all - p.u18 - p.o65, scores: ["Employment", "Real GDP level"], lines: ["income", "incomeHigher", "incomeAdd", "pa", "nics", "nicsEr", "vat", "fuel", "uc", "healthBen", "welfare", "cs"] },
+  { name: "Working-age adults (18 to 64)", size: (p) => p.all - p.u18 - p.o65, scores: ["Employment", "Real GDP level", "GDP per person"], lines: ["income", "incomeHigher", "incomeAdd", "pa", "nics", "nicsEr", "vat", "fuel", "uc", "healthBen", "welfare", "cs"] },
   { name: "Pensioners (65 and over)", size: (p) => p.o65, scores: ["Pensioners in relative poverty"], lines: ["pension", "socialCare"] },
   { name: "Disabled people and carers", sizeNote: "about 3.7m claim PIP or the UC health element", scores: [], lines: ["healthBen", "socialCare"] },
   { name: "Patients waiting for NHS care", size: (_, R, y) => R.waiting[y], scores: ["NHS waiting list", "Beds held by delayed discharges"], lines: ["nhs", "inactive"] },
-  { name: "Homeless households in temporary accommodation", size: (_, R, y) => R.S.ta[y] * 1000, scores: ["Households in temporary accommodation", "Homes built a year", "House prices"], lines: ["ta", "housing", "hb"] },
+  { name: "Homeless households in temporary accommodation", size: (_, R, y) => R.S.ta[y] * 1000, scores: ["Households in temporary accommodation", "Homes built a year", "House prices", "Rents and house prices from population change"], lines: ["ta", "housing", "hb"] },
   { name: "Council taxpayers and local services", size: (p) => p.all, scores: ["Usable reserves"], lines: ["ctax", "councils"] },
+  { name: "People on work, study and family visas", sizeNote: "about 1.8m before settlement", scores: ["Residents on work, study and family visas", "Workers on visas", "Net migration from visa changes"], lines: ["visaTax", "visaIndirect", "visaFees", "visaLevy", "visaServices"] },
+  { name: "Care, NHS, universities, farms and hospitality", sizeNote: "employers relying on visas", scores: ["Adult social care vacancies", "Overseas doctors and nurses (extra)", "International student fee income", "Universities forecasting a deficit", "Seasonal farm workers (extra)", "Hospitality workers on visas (extra)"], lines: ["visaRecruit"] },
   { name: "People seeking asylum", size: (_, R, y) => R.S.asySupported[y] * 1000, scores: ["Awaiting an initial decision", "Appeals waiting", "People in asylum support", "Of whom in hotels", "Refused, still in the UK", "Inadmissible, not removed"], lines: ["asySupport", "asyCase", "asyReturns"] },
   { name: "Prisoners, victims and the police", size: (_, R, y) => R.S.prisonPop[y] * 1000, sizeNote: "prisoners", scores: ["Prison places spare", "Police officers"], lines: ["prisons", "prisonRun"] },
 ];
@@ -91,16 +94,24 @@ export function PopulationTable({ pop, R, y }: { pop: NonNullable<ReturnType<typ
   const { uk, places, source } = pop;
   const pct = (a: number, b: number) => `${((a / b) * 100).toFixed(1)}%`;
   const resid = R && y != null ? R.S.residents[y] : 0;
+  const vd = useData<any>("visas"), V = vd?.[0];
+  const visaD = R && y != null ? (R.S.visaResidents?.[y] ?? 0) - (R.SB.visaResidents?.[y] ?? 0) : 0;
+  const place = V && Math.abs(visaD) >= 0.5 ? new Map(placeMix(V)) : null;
+  const br = V && R && y != null && Math.abs(visaD) >= 0.5 ? visaBreakdown(V, R, y) : null;
   return <div style={{ fontSize: 13 }}>
     <div className="grid g2" style={{ gap: 8, marginBottom: 10 }}>
       {[["UK population", `${(uk.all / 1e6).toFixed(1)}m`, "mid-2025"], ["Under 18", `${(uk.u18 / 1e6).toFixed(1)}m`, pct(uk.u18, uk.all)], ["18 to 64", `${((uk.all - uk.u18 - uk.o65) / 1e6).toFixed(1)}m`, pct(uk.all - uk.u18 - uk.o65, uk.all)], ["65 and over", `${(uk.o65 / 1e6).toFixed(1)}m`, pct(uk.o65, uk.all)]].map(([l, v, d]) =>
         <div key={l} className="card stat" style={{ padding: "8px 10px" }}><div className="v" style={{ fontSize: 18 }}>{v}</div><div className="l">{l}</div><div className="d muted">{d}</div></div>)}
     </div>
     {R && y != null && Math.abs(resid) >= 0.5 && <div className="flag gap" style={{ fontSize: 12.5 }}>Your policies change the number of residents by {sgn(resid, 0)}k by {YEARS[y]} against the OBR's projection, through migration, settlement and removals.</div>}
-    <div style={{ overflowX: "auto" }}><table><thead><tr><th>Nation or region</th><th className="n">People</th><th className="n">Under 18</th><th className="n">65+</th><th className="n" title="People 65 and over per 100 aged 18 to 64">Old-age ratio</th></tr></thead><tbody>
-      {places.map((p) => <tr key={p.name}><td>{p.name.toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()).replace(/ (And|The) /g, (m) => m.toLowerCase())}</td><td className="n">{(p.all / 1e6).toFixed(2)}m</td><td className="n">{pct(p.u18, p.all)}</td><td className="n">{pct(p.o65, p.all)}</td><td className="n" title="People 65 and over per 100 aged 18 to 64">{((p.o65 / (p.all - p.u18 - p.o65)) * 100).toFixed(0)}</td></tr>)}
+    <div style={{ overflowX: "auto" }}><table><thead><tr><th>Nation or region</th><th className="n">People</th><th className="n">Under 18</th><th className="n">65+</th><th className="n" title="People 65 and over per 100 aged 18 to 64">Old-age ratio</th>{place && <th className="n" title="Change in residents on work, study and family visas, shared out by where international migrants arrive">Visa change</th>}</tr></thead><tbody>
+      {places.map((p) => <tr key={p.name}><td>{p.name.toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()).replace(/ (And|The) /g, (m) => m.toLowerCase())}</td><td className="n">{(p.all / 1e6).toFixed(2)}m</td><td className="n">{pct(p.u18, p.all)}</td><td className="n">{pct(p.o65, p.all)}</td><td className="n" title="People 65 and over per 100 aged 18 to 64">{((p.o65 / (p.all - p.u18 - p.o65)) * 100).toFixed(0)}</td>{place && <td className="n">{sgn(visaD * (place.get(p.name) ?? 0), 1)}k</td>}</tr>)}
     </tbody></table></div>
     <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Source: <a href={source.url} target="_blank" rel="noreferrer">{source.name}</a>. Old-age ratio is people 65 and over per 100 aged 18 to 64.</div>
+    {br && <div style={{ marginTop: 10 }}><h4 style={{ margin: "0 0 4px" }}>Who the visa changes add or remove, {YEARS[y!]}</h4>
+      <div className="grid g2" style={{ gap: 8 }}>{([["Route", br.route], ["Nationality", br.nationality.slice(0, 6)], ["Age", br.age], ["Sex", br.sex], ["Skill level", br.skill]] as [string, [string, number][]][]).map(([h, m]) =>
+        <div key={h} className="card" style={{ padding: "6px 10px" }}><b style={{ fontSize: 12.5 }}>{h}</b>{m.filter(([, v]) => Math.abs(v) >= 0.05).map(([k, v]) => <div key={k} className="controls" style={{ margin: "1px 0", justifyContent: "space-between", fontSize: 12 }}><span className="muted">{titleCase(k)}</span><b>{sgn(v, 1)}k</b></div>)}</div>)}</div>
+      <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>From the Home Office and ONS mix of each visa route; details on the <a href="#/migration?tab=visamodel">migration page</a>.</div></div>}
   </div>;
 }
 
