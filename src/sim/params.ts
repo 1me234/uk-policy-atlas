@@ -4,6 +4,7 @@
 import { MACRO_PARAMS } from "./macro";
 import { VISA_PARAMS } from "./migration";
 import { FIN_PARAMS } from "./finance";
+import { SC_PARAMS } from "./statecraft";
 import { DELIVERY_PARAMS } from "./delivery";
 
 export type ParamKind = "official" | "research" | "assumption";
@@ -171,6 +172,7 @@ export const PARAMS: Param[] = [
   ...MACRO_PARAMS,
   ...VISA_PARAMS,
   ...FIN_PARAMS,
+  ...SC_PARAMS,
   ...DELIVERY_PARAMS,
 ];
 
