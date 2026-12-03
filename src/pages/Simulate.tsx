@@ -20,6 +20,8 @@ import { PlanTab } from "../plan/PlanUI";
 import { Mission, PRESET_MISSIONS } from "../plan/missions";
 import { ImpactBreakdown } from "../law/Impact";
 import { GroupEffects, LawImpact, PopulationTable, usePopulation } from "../law/Impact";
+import { SimPolitics, usePolData } from "../politics/PoliticsUI";
+import { democracyAt } from "../law/statute";
 
 type Scenario = { name: string; levers: Levers; params: Partial<ParamValues>; notes?: string };
 const LS = "atlas-scenarios";
@@ -50,6 +52,7 @@ export default function Simulate() {
   const B = useMemo(() => d && buildBaseline(...(d as [any, any, any, any, any, any, any, any, any])), [d]);
   const P = useMemo(() => ({ ...defaultParams(), ...over }) as ParamValues, [over]);
   const LE = useLawEffects();
+  const PD = usePolData();
   const [book] = useBook();
   // Powers granted by laws in your statute book widen the sliders (the widest range any year allows)
   const bnd = useMemo(() => { const fs = YEARS.map((_, t) => boundsAt(book, t, LE?.E, LE?.find)); return (l: (typeof LEVERS)[number]) => fs.reduce((m, f) => { const b = f(l); return { min: Math.min(m.min, b.min), max: Math.max(m.max, b.max) }; }, { min: l.min, max: l.max }); }, [book, LE]);
@@ -111,6 +114,7 @@ export default function Simulate() {
 
       <div className="sim-out">
         <Headline R={R} B={B} yr={yr} />
+        {PD && base && <Card title="Politics" sub="How voters and today's Parliament would take this scenario." style={{ marginTop: 14 }}><SimPolitics D={PD} R={R} R0={base} L={L} y={yr} dem={LE ? democracyAt(book, 99, LE.E, LE.find).score : 100} book={book} le={LE} /></Card>}
         {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} impact={impactOf} /></Card>}
         <div className="controls" style={{ marginTop: 14 }}>
           <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["justice", "Justice"], ["fin", "Taxes, the Bank and housing"], ["world", "Utilities, trade and defence"], ["plan", "Delivery, missions and uncertainty"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />

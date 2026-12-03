@@ -1,0 +1,455 @@
+{
+ "parties": [
+  {
+   "id": "lab",
+   "name": "Labour",
+   "leader": "Andy Burnham",
+   "colour": "#d50000",
+   "pos": [
+    3.8,
+    4.6,
+    6.5
+   ]
+  },
+  {
+   "id": "con",
+   "name": "Conservative",
+   "leader": "Kemi Badenoch",
+   "colour": "#0087dc",
+   "pos": [
+    7.2,
+    7.0,
+    2.5
+   ]
+  },
+  {
+   "id": "ref",
+   "name": "Reform UK",
+   "leader": "Nigel Farage",
+   "colour": "#12b6cf",
+   "pos": [
+    6.5,
+    8.8,
+    0.5
+   ]
+  },
+  {
+   "id": "ld",
+   "name": "Liberal Democrats",
+   "leader": "Ed Davey",
+   "colour": "#faa61a",
+   "pos": [
+    4.6,
+    2.6,
+    9.0
+   ]
+  },
+  {
+   "id": "grn",
+   "name": "Green",
+   "leader": "Zack Polanski",
+   "colour": "#528d6b",
+   "pos": [
+    1.3,
+    1.5,
+    9.0
+   ]
+  },
+  {
+   "id": "rb",
+   "name": "Restore Britain",
+   "leader": "Rupert Lowe",
+   "colour": "#1b2a4a",
+   "pos": [
+    7.5,
+    9.8,
+    0.0
+   ]
+  },
+  {
+   "id": "snp",
+   "name": "SNP",
+   "leader": "John Swinney",
+   "colour": "#e8c400",
+   "pos": [
+    3.2,
+    3.0,
+    9.0
+   ]
+  },
+  {
+   "id": "pc",
+   "name": "Plaid Cymru",
+   "leader": "Rhun ap Iorwerth",
+   "colour": "#3f8428",
+   "pos": [
+    3.0,
+    3.0,
+    8.5
+   ]
+  },
+  {
+   "id": "oth",
+   "name": "Others",
+   "leader": "",
+   "colour": "#9e9e9e",
+   "pos": [
+    5.0,
+    5.0,
+    5.0
+   ]
+  }
+ ],
+ "axes": [
+  "Economy: 0 = state-led and redistributive, 10 = low-tax free market",
+  "Society: 0 = liberal, 10 = authoritarian and restrictive on migration and crime",
+  "Europe: 0 = against the EU, 10 = for rejoining"
+ ],
+ "axesNote": "Party positions are the atlas's estimates on 0 to 10 scales, in the manner of the Chapel Hill Expert Survey; they are assumptions, not measurements.",
+ "poll": {
+  "pollster": "YouGov for The Times and Sky News",
+  "fieldwork": "29-30 November 2026",
+  "n": 2255,
+  "url": "https://yougov.com/en-gb/articles/56097-voting-intention-29-30-november-2026-lab-25-con-22-ref-22-ld-12-grn-10",
+  "pdf": "https://ygo-assets-websites-editorial-emea.yougov.net/documents/VotingIntention_Results_261130_w.pdf",
+  "order": [
+   "con",
+   "lab",
+   "ld",
+   "ref",
+   "grn",
+   "rb",
+   "snp",
+   "pc",
+   "oth"
+  ],
+  "total": [
+   23,
+   25,
+   11,
+   22,
+   10,
+   3,
+   3,
+   1,
+   2
+  ],
+  "views": {
+   "Age": [
+    [
+     "18 to 24",
+     237,
+     [
+      8,
+      27,
+      20,
+      5,
+      30,
+      2,
+      3,
+      3,
+      1
+     ]
+    ],
+    [
+     "25 to 49",
+     929,
+     [
+      16,
+      32,
+      11,
+      17,
+      13,
+      4,
+      2,
+      2,
+      2
+     ]
+    ],
+    [
+     "50 to 64",
+     557,
+     [
+      22,
+      27,
+      12,
+      22,
+      8,
+      3,
+      3,
+      1,
+      3
+     ]
+    ],
+    [
+     "65 and over",
+     532,
+     [
+      32,
+      18,
+      9,
+      30,
+      4,
+      3,
+      3,
+      0,
+      2
+     ]
+    ]
+   ],
+   "Social class (NS-SEC)": [
+    [
+     "Higher managerial and professional",
+     764,
+     [
+      25,
+      30,
+      13,
+      15,
+      10,
+      2,
+      2,
+      1,
+      1
+     ]
+    ],
+    [
+     "Intermediate",
+     505,
+     [
+      23,
+      23,
+      10,
+      28,
+      9,
+      2,
+      1,
+      1,
+      2
+     ]
+    ],
+    [
+     "Routine and manual",
+     674,
+     [
+      22,
+      22,
+      9,
+      28,
+      6,
+      5,
+      5,
+      1,
+      2
+     ]
+    ]
+   ],
+   "Nation and region": [
+    [
+     "North of England",
+     534,
+     [
+      18,
+      35,
+      8,
+      25,
+      9,
+      3,
+      0,
+      0,
+      2
+     ]
+    ],
+    [
+     "Midlands",
+     370,
+     [
+      25,
+      23,
+      8,
+      28,
+      10,
+      3,
+      0,
+      0,
+      3
+     ]
+    ],
+    [
+     "London",
+     273,
+     [
+      22,
+      37,
+      11,
+      10,
+      17,
+      1,
+      0,
+      0,
+      1
+     ]
+    ],
+    [
+     "Rest of the South",
+     773,
+     [
+      28,
+      19,
+      17,
+      22,
+      9,
+      4,
+      0,
+      0,
+      1
+     ]
+    ],
+    [
+     "Wales",
+     108,
+     [
+      20,
+      21,
+      2,
+      23,
+      5,
+      4,
+      0,
+      22,
+      2
+     ]
+    ],
+    [
+     "Scotland",
+     196,
+     [
+      10,
+      18,
+      8,
+      21,
+      8,
+      3,
+      29,
+      0,
+      4
+     ]
+    ]
+   ],
+   "2016 referendum": [
+    [
+     "Remain",
+     767,
+     [
+      18,
+      40,
+      16,
+      4,
+      14,
+      1,
+      3,
+      1,
+      3
+     ]
+    ],
+    [
+     "Leave",
+     812,
+     [
+      32,
+      10,
+      5,
+      42,
+      2,
+      5,
+      2,
+      0,
+      1
+     ]
+    ]
+   ],
+   "Sex": [
+    [
+     "Men",
+     1089,
+     [
+      21,
+      27,
+      10,
+      26,
+      7,
+      3,
+      3,
+      1,
+      2
+     ]
+    ],
+    [
+     "Women",
+     1166,
+     [
+      24,
+      24,
+      13,
+      19,
+      12,
+      3,
+      2,
+      1,
+      2
+     ]
+    ]
+   ]
+  },
+  "note": "Headline figures exclude don't knows. YouGov's crosstab bases are small for 18 to 24s (170 interviews) and for Wales (118), so those columns carry several points of sampling error."
+ },
+ "commons": {
+  "asOf": "23 November 2026",
+  "source": "UK Parliament Members API, via britpolls.co.uk/parliament",
+  "url": "https://members.parliament.uk/parties/commons",
+  "seats": {
+   "lab": 404,
+   "con": 118,
+   "ld": 71,
+   "ref": 8,
+   "snp": 8,
+   "grn": 5,
+   "pc": 4,
+   "rb": 1,
+   "oth": 14,
+   "ni": 16,
+   "speaker": 1
+  },
+  "sfAbstain": 7,
+  "note": "Others are 12 independents and Your Party's 2 MPs (Jeremy Corbyn and Zarah Sultana). Northern Ireland here is Sinn Féin 7 (who do not take their seats), the DUP 4 and 5 others. Since 2024 four Conservative MPs have defected to Reform; Reform gained Runcorn and Helsby (May 2025), the Greens Gorton and Denton (February 2026) and the Conservatives Aberdeen South (June 2026); Andy Burnham won Makerfield (June 2026) and became Prime Minister on 20 July 2026."
+ },
+ "lords": {
+  "asOf": "2026, approximate",
+  "url": "https://members.parliament.uk/parties/lords",
+  "members": {
+   "con": 265,
+   "lab": 225,
+   "ld": 75,
+   "cross": 185,
+   "bishops": 25,
+   "oth": 50
+  },
+  "note": "Approximate party strengths in the House of Lords. No party has a majority; crossbenchers and bishops hold the balance. The Lords cannot block money bills (Parliament Act 1911) and can delay other bills by about a year (Parliament Act 1949), except a bill to extend Parliament's life, which it can veto."
+ },
+ "elections": {
+  "next": "No later than 15 August 2029",
+  "nextYear": "2029-30",
+  "url": "https://en.wikipedia.org/wiki/Next_United_Kingdom_general_election",
+  "note": "Parliament first met on 9 July 2024 and dissolves automatically five years later (Dissolution and Calling of Parliament Act 2022); polling day is 25 working days after. The Prime Minister can ask for an earlier dissolution at any time."
+ },
+ "ge2024gb": {
+  "lab": 411,
+  "con": 121,
+  "ld": 72,
+  "snp": 9,
+  "ref": 5,
+  "grn": 4,
+  "pc": 4,
+  "oth": 6
+ }
+}

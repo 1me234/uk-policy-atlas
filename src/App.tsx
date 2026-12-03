@@ -26,6 +26,7 @@ import Migration from "./pages/Migration";
 import Eugenics from "./pages/Eugenics";
 import Programme from "./pages/Programme";
 import Check from "./pages/Check";
+import Politics from "./pages/Politics";
 
 const NAV: [string, string, string, React.FC][] = [
   ["Explore", "overview", "Overview", Overview],
@@ -40,6 +41,7 @@ const NAV: [string, string, string, React.FC][] = [
   ["Simulate", "check", "Model check: past policies", Check],
   ["Law", "laws", "Laws & legislation", Laws],
   ["Law", "draft", "Drafting workspace", Draft],
+  ["Law", "politics", "Politics & elections", Politics],
   ["Money", "spending", "Spending & fiscal", Spending],
   ["Money", "contracts", "Contracts & suppliers", Contracts],
   ["Machinery", "departments", "Departments & civil service", Departments],
