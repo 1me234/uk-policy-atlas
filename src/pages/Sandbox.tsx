@@ -14,6 +14,8 @@ import { FnData, fnData, mogState, describeOp, MogOp, FUNCTIONS } from "../sim/m
 import { crisesAt, Response } from "../sim/crises";
 import { CrisisCards, MogPanel } from "../mog/MogUI";
 import { ImpactBreakdown } from "../law/Impact";
+import { JusticePanel } from "../justice/JusticeUI";
+import { crewText } from "../sim/justice";
 import { describeSubs, nSubs, SubPicker } from "../sim/SubsUI";
 import { METRIC } from "../sim/subs";
 import { ActSearch, DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw } from "../law/LawUI";
@@ -67,6 +69,7 @@ const playerLevers = (L: Levers): Levers => { const x = { ...ZERO, ...L }; SHOCK
 function describe(prev: Levers, L: Levers, B: Baseline, world: boolean): string[] {
   const out: string[] = [];
   for (const l of LEVERS) { if (world && SHOCK_KEYS.includes(l.k)) continue; if (L[l.k] !== prev[l.k]) out.push(`${l.label}: ${lv(l, prev[l.k])} → ${lv(l, L[l.k])}`); }
+  if (JSON.stringify(prev.crews ?? null) !== JSON.stringify(L.crews ?? null)) out.push(`Penal labour crews sent to: ${crewText(L.crews)}`);
   const pp = prev.projects ?? {}, lp = L.projects ?? {};
   for (const id of new Set([...Object.keys(pp), ...Object.keys(lp)])) if ((pp[id] ?? 0) !== (lp[id] ?? 0)) {
     const p = B.projects.find((x) => x.id === id), v = lp[id] ?? 0;
@@ -93,7 +96,7 @@ export default function Sandbox() {
   if (!B || !base) return <Loading />;
   const g = games.find((x) => x.id === id);
   const save = (x: Game) => setGames((gs) => [{ ...x, updated: new Date().toISOString() }, ...gs.filter((y) => y.id !== x.id)]);
-  if (!g) return <Start games={games} open={setId} create={(name, world) => { const x: Game = { id: Math.random().toString(36).slice(2, 10), name, created: new Date().toISOString(), updated: "", t: 0, turns: [], world, seed: Math.floor(Math.random() * 1e9), shocks: {}, news: [], done: false }; save(x); setId(x.id); }}
+  if (!g) return <Start games={games} open={setId} create={(name, world) => { const x: Game = { id: Math.random().toString(36).slice(2, 10), name, created: new Date().toISOString(), updated: "", echrV: 1, t: 0, turns: [], world, seed: Math.floor(Math.random() * 1e9), shocks: {}, news: [], done: false }; save(x); setId(x.id); }}
     remove={(i) => setGames((gs) => gs.filter((x) => x.id !== i))} importGame={(x) => { save(x); setId(x.id); }} />;
   return <Play key={`${g.id}-${g.t}-${g.done}-${g.turns.length}-${g.rev ?? 0}`} g={g} B={B} P={P} base={base} fd={fd!} save={save} patch={(p) => setGames((gs) => gs.map((y) => y.id === g.id ? { ...y, ...p, updated: new Date().toISOString() } : y))} quit={() => setId(null)} />;
 }
@@ -133,7 +136,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
   const shocks = g.world ? g.shocks[t] ?? {} : {};
   const [draft, setDraft] = useState<Levers>(() => playerLevers(g.done ? { ...ZERO, ...g.turns.at(-1)?.levers } : g.draft ?? prev));
   const [ey, setEy] = useState(g.t);
-  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "fin" | "world" | "plan" | "depts" | "record" | "saves">("state");
+  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "fin" | "world" | "plan" | "depts" | "justice" | "record" | "saves">("state");
   const pop = usePopulation();
   // Autosave the budget being drafted, a second after the last change, so nothing is lost mid-year
   useEffect(() => {
@@ -249,7 +252,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           <ul style={{ margin: "0 0 8px", paddingLeft: 18, fontSize: 13 }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
           <Impact R={R} S={Rstay} />
         </Card>}
-        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["fin", "Taxes, the Bank and housing"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["world", "Utilities, trade and defence"], ["depts", "Departments"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
+        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["fin", "Taxes, the Bank and housing"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["world", "Utilities, trade and defence"], ["depts", "Departments"], ["justice", "Justice and penal labour"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
         {tab === "state" && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Scorecard" sub={done ? "Where you leave the country, against the path it was on." : `Now (${YEARS[t]}) and at the end of the term if policy stays as set, against the path the country was on.`}>
             <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">{YEARS[t]}</th>{!done && <th className="n">{YEARS.at(-1)}</th>}</tr></thead><tbody>
@@ -269,6 +272,9 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
         </div>}
         {tab === "charts" && <Charts R={R} B={B} now={t} />}
         {tab === "record" && <Record g={g} B={B} />}
+        {tab === "justice" && <Card title={`Sentencing and penal labour, ${YEARS[t]}`}><JusticePanel R={R} t={t} L={draft} P={P} years={YEARS}
+          setCrews={g.done ? undefined : (c) => setDraft((x) => ({ ...x, crews: c }))} setLever={g.done ? undefined : (k, v) => set(k, v)}
+          openLaw={(title) => { setOpen((o) => ({ ...o, laws: true })); setLawSel(title); }} /></Card>}
         {tab === "depts" && <Card title={`Machinery of government, ${YEARS[t]}`}><MogPanel ops={mog} setOps={setMog} t={t} fd={fd} editable={!g.done}
           impact={(w, wo) => <MogImpact B={B} t={t} R1={runWith(turnsNow, laws, { mog: w, responses })} R0={runWith(turnsNow, laws, { mog: wo, responses })} />} /></Card>}
         {tab === "econ" && <InDepth R={R} R0={base} P={P} y={ey} setY={setEy} />}

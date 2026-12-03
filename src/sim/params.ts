@@ -10,6 +10,8 @@ import { DELIVERY_PARAMS } from "./delivery";
 export type ParamKind = "official" | "research" | "assumption";
 export type Param = { id: string; group: string; label: string; value: number; unit: string; kind: ParamKind; source?: string; url?: string; note?: string; min?: number; max?: number; step?: number };
 
+import { JUSTICE_PARAMS } from "./justice";
+
 const OBR_MULT = { source: "OBR, Budget June 2010 Economic and fiscal outlook, Annex C (fiscal multipliers used in OBR forecasts)", url: "https://obr.uk/efo/economic-and-fiscal-outlook-june-2010/" };
 
 export const PARAMS: Param[] = [
@@ -166,6 +168,9 @@ export const PARAMS: Param[] = [
   { id: "violent_released", group: "Sentencing", label: "Other serious violent offenders released each year", value: 10, unit: "k", kind: "assumption", step: 0.5 },
   { id: "cc_violent_effect", group: "Sentencing", label: "Cut in non-sexual violent reoffending from treatment", value: 0, unit: "×", kind: "assumption", note: "No good evidence of any effect. Change it to test the claim.", step: 0.01 },
   { id: "reoffence_custody", group: "Sentencing", label: "Prison years per serious reoffence", value: 5, unit: "years", kind: "assumption", step: 0.5 },
+  { id: "echr_assumed", group: "Law assumptions", label: "ECHR position assumed in the baseline (0 = in, 3 = left)", value: 3, unit: "", kind: "assumption", note: "Project assumption set by the user: the UK has left the European Convention on Human Rights. 0 = in with the Human Rights Act, 1 = in without it, 2 = in and derogating, 3 = left. Set the ECHR lever to the same value for 'no change'.", min: 0, max: 3, step: 1 },
+  // Sentencing lengths, community sentences and penal labour (src/sim/justice.ts)
+  ...JUSTICE_PARAMS,
   // Projects and defence
   { id: "cancel_cost", group: "Major projects", label: "One-off cost of cancelling, as years of annual spend", value: 0.5, unit: "years", kind: "assumption", note: "Contract break costs, write-offs and demobilisation. HS2 Phase 2 cancellation wrote off over £2bn of sunk spending.", step: 0.1 },
   { id: "defence_base_pct", group: "Defence", label: "Defence spending, baseline", value: 2.5, unit: "% GDP", kind: "official", source: "UK government commitment: 2.5% of GDP by 2027 (2.6% including intelligence); NATO target of 3.5% core by 2035", url: "https://www.gov.uk/government/publications/the-strategic-defence-review-2025-making-britain-safer-secure-at-home-strong-abroad", step: 0.1 },
