@@ -1,3 +1,5 @@
+import { PlaceMap, PlaceState } from "./Places";
+import { applyDeltas } from "../places/model";
 import React, { useEffect, useMemo, useState } from "react";
 import { JusticePanel } from "../justice/JusticeUI";
 import { FreeRange } from "../sim/FreeRange";
@@ -42,7 +44,10 @@ export default function Simulate() {
   const [L, setL] = useState<Levers>({ ...ZERO, ...(init?.levers ?? {}) });
   const [over, setOver] = useState<Partial<ParamValues>>(init?.params ?? {});
   const [yr, setYr] = useState(YEARS.indexOf(RULE_YEAR));
-  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "econ" | "justice" | "fin" | "world" | "plan" | "depts" | "params">("overview");
+  const [tab, setTab] = useState<"overview" | "system" | "charts" | "channels" | "people" | "map" | "econ" | "justice" | "fin" | "world" | "plan" | "depts" | "params">("overview");
+  // The UK map's plan for places in the simulator, saved in this browser; sending it moves the levers.
+  const [places, setPlacesRaw] = useState<PlaceState>(() => { try { return JSON.parse(localStorage.getItem("atlas-places-sim") || "") ?? { plan: [], applied: {} }; } catch { return { plan: [], applied: {} }; } });
+  const setPlaces = (p: PlaceState) => { setPlacesRaw(p); try { localStorage.setItem("atlas-places-sim", JSON.stringify(p)); } catch {} };
   const [open, setOpen] = useState<Record<string, boolean>>({ Tax: true });
   const [saved, setSaved] = useState<Scenario[]>(readSaved);
   const [copied, setCopied] = useState(false);
@@ -113,12 +118,16 @@ export default function Simulate() {
         <Headline R={R} B={B} yr={yr} />
         {book.length > 0 && LE && <Card title={`Law changes in force (${book.length})`} sub={<>From your statute book, applied on top of the levers. <a href="#/laws?tab=book">Change them on the Laws page</a>.</>} style={{ marginTop: 14 }}><DemocracyMeter book={book} t={99} E={LE.E} find={LE.find} compact /><LawChanges book={book} E={LE.E} find={LE.find} editable={false} impact={impactOf} /></Card>}
         <div className="controls" style={{ marginTop: 14 }}>
-          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["justice", "Justice"], ["fin", "Taxes, the Bank and housing"], ["world", "Utilities, trade and defence"], ["plan", "Delivery, missions and uncertainty"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
+          <Seg v={tab} set={setTab} opts={[["overview", "Scorecard and events"], ["system", "How it spreads"], ["charts", "Charts"], ["channels", "Year by year"], ["people", "People and places"], ["map", `UK map${places.plan.length ? ` (${places.plan.length})` : ""}`], ["econ", "Firms, prices and households"], ["justice", "Justice"], ["fin", "Taxes, the Bank and housing"], ["world", "Utilities, trade and defence"], ["plan", "Delivery, missions and uncertainty"], ["depts", `Departments${mog.length ? ` (${mog.length})` : ""}`], ["params", `Parameters${Object.keys(over).length ? ` (${Object.keys(over).length} edited)` : ""}`]]} />
           {(tab === "system") && <label className="muted" style={{ marginLeft: "auto" }}>Year <select value={yr} onChange={(e) => setYr(+e.target.value)}>{YEARS.map((y, i) => <option key={y} value={i}>{y}{i > LAST_FORECAST ? " (extrapolated)" : ""}</option>)}</select></label>}
         </div>
         {tab === "overview" && <Overview R={R} />}
         {tab === "system" && <SystemMap R={R} B={B} t={yr} L={L} />}
         {tab === "charts" && <Charts R={R} B={B} />}
+        {tab === "map" && <PlaceMap host={{ kind: "sim", name: "the simulator", t: L.start, budget: L, before: [], shocks: {}, plan: places.plan, applied: places.applied,
+          setPlan: (plan) => setPlaces({ ...places, plan }),
+          setCrews: (c) => setL((x) => ({ ...x, crews: c })),
+          addToBudget: (dl, ap) => { setL((x) => ({ ...applyDeltas(x, dl), start: x.start })); if (ap) setPlaces({ ...places, applied: ap, appliedT: L.start }); } }} />}
         {tab === "channels" && <Channels R={R} />}
         {tab === "plan" && base && <PlanTab R={R} R0={base} P={P} run={(PP) => [runOps(mog, PP)!, simulate(B, ZERO, PP)]} missions={missions} setMissions={setMissions} sig={JSON.stringify([L, over, book, mog])} />}
         {tab === "params" && <Params P={P} over={over} setOver={setOver} />}
