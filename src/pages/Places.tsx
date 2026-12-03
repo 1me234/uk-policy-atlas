@@ -11,7 +11,7 @@ import { currentBudget, Game, GAMES_KEY, readGames as readAll, updateGame as sav
 import { applyDeltas, Area, BENEFITS, Change, ChangeKind, changeAt, KINDS, Level, leverDeltas, Metric, METRICS, NATION, Q, SERVICES, shareOut, UK, World, buildWorld } from "../places/model";
 
 // ---------- Saved state: the place plan lives inside a sandbox game, or on its own when trying things out ----------
-type PlaceState = { plan: Change[]; applied: Partial<Record<NumKey, number>>; appliedT?: number };
+export type PlaceState = { plan: Change[]; applied: Partial<Record<NumKey, number>>; appliedT?: number };
 type G = Game & { places?: PlaceState };
 const LS_FREE = "atlas-places";
 const readGames = () => readAll() as G[];
@@ -32,7 +32,53 @@ const LEVEL_OPTS: ["auto" | Level, string][] = [["auto", "Follow zoom"], ["natio
 const levelForZoom = (z: number, base: number): Level => (z < base + 0.5 ? "nation" : z < base + 1.5 ? "region" : "lad");
 const unitName: Record<Level, string> = { nation: "nations", region: "regions", lad: "local authorities" };
 
+/** Where a place plan lives and whose budget it changes: a sandbox game, the policy simulator, or nothing yet. */
+export type Host = {
+  kind: "game" | "sim" | "free";
+  name: string; // shown in labels: the game's name, or "the simulator"
+  t: number; // the year being decided
+  budget: Levers; // the budget in force for year t, including any of the plan already put in
+  before: Turn[]; // budgets already enacted before year t
+  shocks: Partial<Levers>;
+  plan: Change[]; applied: Partial<Record<NumKey, number>>;
+  setPlan: (p: Change[]) => void;
+  /** Add lever moves to the budget; `applied` is the plan's total now in the budget, when the plan is being sent. */
+  addToBudget?: (d: Partial<Record<NumKey, number>>, applied?: Partial<Record<NumKey, number>>) => void;
+  /** Send penal labour crews to regions (the `crews` lever), when the host's budget can take it. */
+  setCrews?: (c: Record<string, number> | undefined) => void;
+  link?: string; // where the budget is enacted, when that is another page
+};
+
 export default function Places() {
+  const [games, setGames] = useState<G[]>(readGames);
+  const [gid, setGid] = useState<string>(() => { const m = location.hash.match(/[?&]g=(\w+)/); return m?.[1] ?? ""; });
+  const [free, setFree] = useState<Change[]>(readFree);
+  const g = games.find((x) => x.id === gid && !x.done);
+  const updateGame = (f: (g: G) => G) => { saveGame(gid, f as (g: Game) => Game); setGames(readGames()); };
+  // Pick up changes made to games elsewhere (the sandbox open in another tab).
+  useEffect(() => { const f = (e: StorageEvent) => { if (e.key === GAMES_KEY) setGames(readGames()); }; addEventListener("storage", f); return () => removeEventListener("storage", f); }, []);
+  const host: Host = g ? {
+    kind: "game", name: g.name, t: g.t, budget: currentBudget(g), before: g.turns.filter((x) => x.t < g.t), shocks: g.world ? g.shocks[g.t] ?? {} : {},
+    plan: g.places?.plan ?? [], applied: g.places?.applied ?? {},
+    setPlan: (p) => updateGame((x) => ({ ...x, places: { applied: {}, ...x.places, plan: p } })),
+    addToBudget: (dl, ap) => updateGame((x) => ({ ...x, draft: applyDeltas(currentBudget(x), dl), draftAt: new Date().toISOString(), ...(ap ? { places: { plan: x.places?.plan ?? [], applied: ap, appliedT: x.t } } : {}) })),
+    setCrews: (c) => updateGame((x) => ({ ...x, draft: { ...currentBudget(x), crews: c }, draftAt: new Date().toISOString() })),
+    link: `#/sandbox?g=${g.id}`,
+  } : { kind: "free", name: "", t: 1, budget: { ...ZERO }, before: [], shocks: {}, plan: free, applied: {}, setPlan: (p) => { setFree(p); try { localStorage.setItem(LS_FREE, JSON.stringify(p)); } catch {} } };
+  return <Page title="UK map" lede="Every part of the UK by nation, region and local authority: what the state spends there, how its councils are coping, who lives there, benefits, schools and contracts. Zoom in or click an area to go down a level. Then change things for that area, see what it does nationally and how to pay for it, and put it into a sandbox game. The same map is a tab inside every sandbox game and in the policy simulator.">
+    <PlaceMap host={host} top={<div className="controls">
+      <b>Plan goes into</b>
+      <select value={g ? gid : ""} onChange={(e) => setGid(e.target.value)} style={{ maxWidth: "100%" }}>
+        <option value="">Nothing yet: just trying things out</option>
+        {games.filter((x) => !x.done).map((x) => <option key={x.id} value={x.id}>Sandbox game: {x.name} (deciding {YEARS[x.t]})</option>)}
+      </select>
+      {g ? <a href={`#/sandbox?g=${g.id}`}>Open this game</a> : <span className="muted" style={{ fontSize: 12.5 }}>{games.some((x) => !x.done) ? "Pick a game to see its national plan on the map and add your changes to its budget." : <>Start a game in the <a href="#/sandbox">sandbox</a> to put your changes into a budget.</>}</span>}
+    </div>} />
+  </Page>;
+}
+
+/** The map, the area panel and the plan, for any host. Used by this page and as a tab in the sandbox and simulator. */
+export function PlaceMap({ host, top }: { host: Host; top?: React.ReactNode }) {
   const d = useData("geo_lad", "geo_region", "lookup", "population", "councils", "welfare_la", "schools", "send", "efs", "contracts", "places");
   const W = useMemo(() => {
     if (!d) return null;
@@ -40,17 +86,7 @@ export default function Places() {
     return buildWorld({ geo, geoRegion, lookup, pop, councils, welfareLa, schools, send, efs, contracts, places });
   }, [d]);
   const core = useSimCore();
-  const [games, setGames] = useState<G[]>(readGames);
-  const [gid, setGid] = useState<string>(() => { const m = location.hash.match(/[?&]g=(\w+)/); return m?.[1] ?? ""; });
-  const [free, setFree] = useState<Change[]>(readFree);
-  const g = games.find((x) => x.id === gid && !x.done);
-  const plan = g ? g.places?.plan ?? [] : free;
-  const t = g ? g.t : 1;
-  const updateGame = (f: (g: G) => G) => { saveGame(gid, f as (g: Game) => Game); setGames(readGames()); };
-  // Pick up changes made to games elsewhere (the sandbox open in another tab).
-  useEffect(() => { const f = (e: StorageEvent) => { if (e.key === GAMES_KEY) setGames(readGames()); }; addEventListener("storage", f); return () => removeEventListener("storage", f); }, []);
-  const setPlan = (p: Change[]) => { if (g) updateGame((x) => ({ ...x, places: { applied: {}, ...x.places, plan: p } })); else { setFree(p); try { localStorage.setItem(LS_FREE, JSON.stringify(p)); } catch {} } };
-
+  const { plan, setPlan, t } = host;
   const [mode, setMode] = useState<"auto" | Level>("auto");
   const [zoom, setZoom] = useState(5.5);
   const [baseZoom, setBaseZoom] = useState(5.5); // the zoom that fits the whole UK on this screen
@@ -60,15 +96,13 @@ export default function Places() {
   const [showContracts, setShowContracts] = useState(false);
   const [placing, setPlacing] = useState<((ll: L.LatLng) => void) | null>(null);
 
-  // A game's national plan shared out to places, as an extra set of map metrics.
-  const share = useMemo(() => {
-    if (!W || !g) return null;
-    const L0 = currentBudget(g);
-    return shareOut(W, L0, plan, g.t);
-  }, [W, g, plan]);
+  // The host's national budget shared out to places, as an extra set of map metrics.
+  const budgetKey = JSON.stringify(host.budget);
+  const share = useMemo(() => !W || host.kind === "free" ? null : shareOut(W, host.budget, plan, t), [W, budgetKey, plan, t, host.kind]);
+  const planGroup = host.kind === "sim" ? "Your simulator plan" : "Your game's plan";
   const metrics: Metric[] = useMemo(() => !share ? METRICS : [
-    { k: "plan:total", group: "Your game's plan", label: `Extra public money from your plan, £ per head, ${YEARS[t]}`, unit: "£/head", v: () => null, diverging: true, note: "Every national lever in the game's budget for this year, shared out to places in proportion to what each pays for today (council grant by council spending, benefits by where claimants live, the NHS by population), plus the changes you aimed at particular places. Red is a cut." },
-    ...share.lines.map((l) => ({ k: `plan:${l}`, group: "Your game's plan", label: `${l}, £ per head`, unit: "£/head", v: () => null, diverging: true } as Metric)),
+    { k: "plan:total", group: planGroup, label: `Extra public money from your plan, £ per head, ${YEARS[t]}`, unit: "£/head", v: () => null, diverging: true, note: `Every national lever in the ${host.kind === "sim" ? "simulator's settings" : "game's budget"} for this year, shared out to places in proportion to what each pays for today (council grant by council spending, benefits by where claimants live, the NHS by population), plus the changes you aimed at particular places. Red is a cut.` },
+    ...share.lines.map((l) => ({ k: `plan:${l}`, group: planGroup, label: `${l}, £ per head`, unit: "£/head", v: () => null, diverging: true } as Metric)),
     ...METRICS,
   ], [share, t]);
   const metric = metrics.find((m) => m.k === mk) ?? metrics.find((m) => m.k === "cra:Total Expenditure on Services")!;
@@ -151,16 +185,9 @@ export default function Places() {
   if (sel && area.level !== "nation") crumbs.push(W.nations[area.nation]);
   if (sel && area.level === "lad" && area.region !== area.nation) crumbs.push(W.regions[area.region]);
   const src = [(d[10] as any).source, (d[4] as any).source, (d[3] as any).source, (d[5] as any).source, (d[0] as any).source];
-  return <Page title="UK map" lede="Every part of the UK by nation, region and local authority: what the state spends there, how its councils are coping, who lives there, benefits, schools and contracts. Zoom in or click an area to go down a level. Then change things for that area, see what it does nationally and how to pay for it, and put it into a sandbox game.">
+  return <>
     <Card>
-      <div className="controls">
-        <b>Plan goes into</b>
-        <select value={g ? gid : ""} onChange={(e) => setGid(e.target.value)} style={{ maxWidth: "100%" }}>
-          <option value="">Nothing yet: just trying things out</option>
-          {games.filter((x) => !x.done).map((x) => <option key={x.id} value={x.id}>Sandbox game: {x.name} (deciding {YEARS[x.t]})</option>)}
-        </select>
-        {g ? <a href={`#/sandbox?g=${g.id}`}>Open this game</a> : <span className="muted" style={{ fontSize: 12.5 }}>{games.some((x) => !x.done) ? "Pick a game to see its national plan on the map and add your changes to its budget." : <>Start a game in the <a href="#/sandbox">sandbox</a> to put your changes into a budget.</>}</span>}
-      </div>
+      {top}
       <div className="controls">
         <Seg opts={LEVEL_OPTS} v={mode} set={setMode} />
         <select value={metric.k} onChange={(e) => setMk(e.target.value)} style={{ maxWidth: "min(460px, 100%)" }}>{groups.map((gr) => <optgroup key={gr} label={gr}>{metrics.filter((m) => m.group === gr).map((m) => <option key={m.k} value={m.k}>{m.label}</option>)}</optgroup>)}</select>
@@ -172,12 +199,12 @@ export default function Places() {
           <div className="legend"><span>Showing {unitName[level]}{mode === "auto" ? ` (zoom ${level === "nation" ? "in for regions" : level === "region" ? "in for local authorities, out for nations" : "out for regions"})` : ""}. {metric.diverging ? "Teal is more money, red is less; darker is bigger." : "Shaded by fifths: light is lowest, dark is highest."} Grey means no data.</span>{plan.some((c) => c.lat != null) && <span><i style={{ background: "#f2b705" }} />Your projects</span>}{showContracts && <span><i style={{ background: "#7a3e9d" }} />Contracts, sized by value</span>}</div>
         </div>
         <AreaPanel W={W} a={area} crumbs={crumbs} pick={(x) => setSel(x.code === UK ? null : { level: x.level, code: x.code })} share={share} plan={plan} setPlan={setPlan} t={t} startPlacing={(f) => setPlacing(() => f)}
-          crews={g ? { L: currentBudget(g), send: (c) => updateGame((x) => ({ ...x, draft: { ...currentBudget(x), crews: c }, draftAt: new Date().toISOString() })) } : undefined} />
+          crews={host.setCrews ? { L: host.budget, send: host.setCrews } : undefined} />
       </div>
     </Card>
-    {core && <PlanCard W={W} B={core.B} P={core.P} plan={plan} setPlan={setPlan} g={g} t={t} updateGame={updateGame} pick={(c) => setSel({ level: c.level, code: c.area })} />}
+    {core && <PlanCard W={W} B={core.B} P={core.P} host={host} pick={(c) => setSel({ level: c.level, code: c.area })} />}
     <div className="src" style={{ marginTop: 10 }}>Sources: {src.filter(Boolean).map((s: any, i: number) => <span key={i}>{i > 0 && "; "}{s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a> : s.name}</span>)}; DWP benefit expenditure by local authority; DfE schools (GIAS, KS4, Ofsted); Contracts Finder, placed with the ONS Postcode Directory.</div>
-  </Page>;
+  </>;
 }
 
 const fmtV = (v: number, u: string) => u === "%" ? fmt.pct(v) : u === "£/head" || u === "£/child" ? `${v < 0 ? "−" : ""}£${fmt.n(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)}` : u === "score" ? fmt.n(v, 1) : `${fmt.n(v, Math.abs(v) < 100 && u !== "people" && u !== "contracts" ? 1 : 0)}${u === "people" || u === "contracts" ? "" : ` ${u}`}`;
@@ -340,41 +367,36 @@ function PlanRow({ c, W, remove, pick }: { c: Change; W: World; remove: () => vo
 }
 
 // ---------- The plan as a whole: national effects, paying for it, and the sandbox budget ----------
-function PlanCard({ W, B, P, plan, setPlan, g, t, updateGame, pick }: { W: World; B: any; P: any; plan: Change[]; setPlan: (p: Change[]) => void; g?: G; t: number; updateGame: (f: (g: G) => G) => void; pick: (c: Change) => void }) {
+function PlanCard({ W, B, P, host, pick }: { W: World; B: any; P: any; host: Host; pick: (c: Change) => void }) {
+  const { plan, setPlan, t, applied } = host;
   const active = leverDeltas(plan, t);
-  const applied = g?.places?.applied ?? {};
   const pending = diff(active, applied);
-  const draftNow: Levers = g ? currentBudget(g) : { ...ZERO };
-  const shocks = g?.world ? g.shocks[t] ?? {} : {};
-  const without = applyDeltas(draftNow, applied, -1);
+  const without = applyDeltas(host.budget, applied, -1);
+  const where = host.kind === "sim" ? "the simulator's settings" : `${host.name}'s ${YEARS[t]} budget`;
   // Turns from this year on: the plan's year-by-year lever moves on top of the budget without them.
   const schedule = (extra?: { k: NumKey; v: number }, withPlan = true): Turn[] => {
-    const before = g ? g.turns.filter((x) => x.t < t) : [];
-    const out: Turn[] = [...before];
+    const out: Turn[] = [...host.before];
     let last = "";
     for (let y = t; y <= T; y++) {
       let lv = withPlan ? applyDeltas(without, leverDeltas(plan, y)) : without;
-      lv = { ...lv, ...shocks };
+      lv = { ...lv, ...host.shocks, start: y };
       if (extra) lv = applyDeltas(lv, { [extra.k]: extra.v });
-      const key = JSON.stringify(lv);
+      const key = JSON.stringify({ ...lv, start: 0 });
       if (key !== last) out.push({ t: y, levers: lv });
       last = key;
     }
     return out;
   };
-  const key = JSON.stringify([plan, applied, g?.draft, g?.turns?.length, t]);
+  const key = JSON.stringify([plan, applied, host.budget, host.before.length, t]);
   const R1 = useMemo(() => plan.length ? simulateSchedule(B, schedule(), P) : null, [key]);
   const R0 = useMemo(() => plan.length ? simulateSchedule(B, schedule(undefined, false), P) : null, [key]);
   const avg = (a: Result, z: Result) => { let s = 0; for (let y = t; y <= T; y++) s += a.psnb[y] - z.psnb[y]; return s / (T - t + 1); };
   const cost = R1 && R0 ? avg(R1, R0) : 0;
-  const opts = useMemo(() => !R1 || Math.abs(cost) < 0.1 ? [] : fundingOptions(cost, (k, v) => avg(simulateSchedule(B, schedule({ k, v }), P), R1), (k) => { const l = LEVERS.find((x) => x.k === k)!; return { min: l.min, max: l.max }; }, (k) => (draftNow as any)[k] ?? 0), [key, cost]);
-  const send = () => updateGame((x) => {
-    const base = currentBudget(x);
-    return { ...x, draft: applyDeltas(base, pending), draftAt: new Date().toISOString(), places: { plan, applied: active, appliedT: x.t } };
-  });
+  const opts = useMemo(() => !R1 || Math.abs(cost) < 0.1 ? [] : fundingOptions(cost, (k, v) => avg(simulateSchedule(B, schedule({ k, v }), P), R1), (k) => { const l = LEVERS.find((x) => x.k === k)!; return { min: l.min, max: l.max }; }, (k) => (host.budget as any)[k] ?? 0), [key, cost]);
   const total = plan.reduce((s, c) => s + changeAt(c, t), 0);
   if (!plan.length) return <Card title="Your plan for places" style={{ marginTop: 14 }}><div className="muted">No changes yet. Click an area on the map and use "Change things" to add money (or cuts) for councils, care, special needs, schools, housing, the NHS or infrastructure there, or to place a new project. Each change shows what it does locally; the national effects and ways to pay appear here.</div></Card>;
   const byArea = [...new Set(plan.map((c) => c.area))];
+  const enact = host.link ? <> Then <a href={host.link}>open the game</a> to enact it.</> : host.kind === "game" ? " Enact the budget when you are ready." : null;
   return <Card title="Your plan for places" sub={`${plan.length} change${plan.length === 1 ? "" : "s"} in ${byArea.length} area${byArea.length === 1 ? "" : "s"}: ${sgnM(total)} in ${YEARS[t]}`} style={{ marginTop: 14 }}>
     <div className="grid g2">
       <div>
@@ -382,18 +404,18 @@ function PlanCard({ W, B, P, plan, setPlan, g, t, updateGame, pick }: { W: World
         <div className="controls" style={{ marginTop: 8 }}><button className="seg" onClick={() => { if (confirmClear()) setPlan([]); }}>Clear the plan</button></div>
         <h4 style={{ margin: "12px 0 4px" }}>What it moves in the national budget, {YEARS[t]}</h4>
         <table><tbody>{Object.entries(active).map(([k, v]) => <tr key={k}><td>{levLabel(k as NumKey)}</td><td className="n">{bnTxt(v as number)}</td></tr>)}</tbody></table>
-        {g ? <div style={{ marginTop: 10 }}>
+        {host.addToBudget ? <div style={{ marginTop: 10 }}>
           {Object.keys(pending).length ? <>
-            <div className="flag gap" style={{ fontSize: 12.5 }}>Not yet in <b>{g.name}</b>'s {YEARS[t]} budget: {Object.entries(pending).map(([k, v]) => `${levLabel(k as NumKey)} ${bnTxt(v as number)}`).join("; ")}.</div>
-            <button className="seg on" onClick={send}>Put into the {YEARS[t]} budget</button> <span className="muted" style={{ fontSize: 12 }}>Adds the moves to the game's draft budget. Then <a href={`#/sandbox?g=${g.id}`}>open the game</a> to enact it.</span>
-          </> : <div className="flag good" style={{ fontSize: 12.5 }}>In <b>{g.name}</b>'s {YEARS[t]} draft budget. <a href={`#/sandbox?g=${g.id}`}>Open the game</a> to enact it. Come back each year to carry the plan forward: projects end and new changes start by year.</div>}
+            <div className="flag gap" style={{ fontSize: 12.5 }}>Not yet in {where}: {Object.entries(pending).map(([k, v]) => `${levLabel(k as NumKey)} ${bnTxt(v as number)}`).join("; ")}.</div>
+            <button className="seg on" onClick={() => host.addToBudget!(pending, active)}>{host.kind === "sim" ? "Put into the simulator" : `Put into the ${YEARS[t]} budget`}</button> <span className="muted" style={{ fontSize: 12 }}>Adds the moves to the levers.{enact}</span>
+          </> : <div className="flag good" style={{ fontSize: 12.5 }}>In {where}.{enact}{host.kind === "game" ? " Come back each year to carry the plan forward: projects end and new changes start by year." : ""}</div>}
         </div> : <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Pick a sandbox game at the top to put this plan into its budget.</div>}
       </div>
       <div>
         {R1 && R0 && <>
-          <h4 style={{ margin: "0 0 4px" }}>National effects{g ? ` in ${g.name}` : ""}</h4>
+          <h4 style={{ margin: "0 0 4px" }}>National effects{host.name ? ` in ${host.name}` : ""}</h4>
           {R1.psnb.every((v, i) => Math.abs(v - R0.psnb[i]) < 0.05) ? <div className="muted" style={{ fontSize: 12.5 }}>Too small to move the national figures noticeably (less than £50m a year on borrowing). Its effects are the local ones listed against each change.</div> : <ImpactBreakdown B={B} R1={R1} R0={R0} t={t} compact />}
-          <FundingPanel cost={cost} t={t} options={opts} apply={g ? (k, v) => updateGame((x) => ({ ...x, draft: applyDeltas(currentBudget(x), { [k]: v }), draftAt: new Date().toISOString() })) : undefined}
+          <FundingPanel cost={cost} t={t} options={opts} apply={host.addToBudget ? (k, v) => host.addToBudget!({ [k]: v }) : undefined}
             borrowNote={`${cost > 0 ? "adds" : "takes"} about ${Math.abs(R1.psndPct[T] - R0.psndPct[T]).toFixed(1)} points of GDP ${cost > 0 ? "to" : "off"} debt by ${YEARS[T]}. With it the stability rule is ${R1.rules.stability.met ? "met" : "broken"}${R1.rules.stability.met !== R0.rules.stability.met ? ` (${R0.rules.stability.met ? "met" : "broken"} without it)` : ""}.`} />
         </>}
       </div>

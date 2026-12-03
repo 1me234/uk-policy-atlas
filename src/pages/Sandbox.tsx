@@ -20,6 +20,8 @@ import { describeSubs, nSubs, SubPicker } from "../sim/SubsUI";
 import { METRIC } from "../sim/subs";
 import { ActSearch, DemocracyMeter, ImpactFn, LawChanges, LawEditor, NewLaw } from "../law/LawUI";
 import { InDepth } from "../econ/InDepth";
+import { Host, PlaceMap, PlaceState } from "./Places";
+import { applyDeltas } from "../places/model";
 import { FinanceUI } from "../econ/FinanceUI";
 import { AidPicker, describeStatecraft, OwnershipPicker, StatecraftPanel } from "../world/StatecraftUI";
 import { GEO_OPTS } from "../sim/world";
@@ -139,7 +141,10 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
   const shocks = g.world ? g.shocks[t] ?? {} : {};
   const [draft, setDraft] = useState<Levers>(() => playerLevers(g.done ? { ...ZERO, ...g.turns.at(-1)?.levers } : g.draft ?? prev));
   const [ey, setEy] = useState(g.t);
-  const [tab, setTab] = useState<"state" | "charts" | "people" | "econ" | "fin" | "world" | "plan" | "depts" | "justice" | "record" | "saves">("state");
+  const [tab, setTab] = useState<"state" | "charts" | "people" | "map" | "econ" | "fin" | "world" | "plan" | "depts" | "justice" | "record" | "saves">("state");
+  // The UK map's plan for places: kept on the game; sending it moves this year's draft levers.
+  const [places, setPlacesRaw] = useState<PlaceState>(() => (g as any).places ?? { plan: [], applied: {} });
+  const setPlaces = (p: PlaceState) => { setPlacesRaw(p); patch({ places: p } as Partial<Game>); };
   const pop = usePopulation();
   // Autosave the budget being drafted, a second after the last change, so nothing is lost mid-year
   useEffect(() => {
@@ -293,7 +298,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           <ul style={{ margin: "0 0 8px", paddingLeft: 18, fontSize: 13 }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
           <Impact R={R} S={Rstay} />
         </Card>}
-        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["econ", "Firms, prices and households"], ["fin", "Taxes, the Bank and housing"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["world", "Utilities, trade and defence"], ["depts", "Departments"], ["justice", "Justice and penal labour"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
+        <div className="controls" style={{ marginTop: 14 }}><Seg v={tab} set={setTab} opts={[["state", "Scorecard and events"], ["charts", "Charts"], ["people", "People and places"], ["map", `UK map${places.plan.length ? ` (${places.plan.length})` : ""}`], ["econ", "Firms, prices and households"], ["fin", "Taxes, the Bank and housing"], ["plan", `Delivery and missions${g.missions?.length ? ` (${g.missions.length})` : ""}`], ["world", "Utilities, trade and defence"], ["depts", "Departments"], ["justice", "Justice and penal labour"], ["record", `Record of government (${g.turns.length})`], ["saves", `Saves (${g.saves?.length ?? 0})`]]} /></div>
         {tab === "state" && <div className="grid g2" style={{ alignItems: "start" }}>
           <Card title="Scorecard" sub={done ? "Where you leave the country, against the path it was on." : `Now (${YEARS[t]}) and at the end of the term if policy stays as set, against the path the country was on.`}>
             <table><thead><tr><th>Measure</th><th className="n">Baseline</th><th className="n">{YEARS[t]}</th>{!done && <th className="n">{YEARS.at(-1)}</th>}</tr></thead><tbody>
@@ -312,6 +317,10 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
           </Card>
         </div>}
         {tab === "charts" && <Charts R={R} B={B} now={t} />}
+        {tab === "map" && <PlaceMap host={{ kind: "game", name: g.name, t, budget: levers(draft), before: g.turns.filter((x) => x.t < t), shocks: {}, plan: places.plan, applied: places.applied,
+          setPlan: (plan) => setPlaces({ ...places, plan }),
+          setCrews: g.done ? undefined : (c) => setDraft((x) => ({ ...x, crews: c })),
+          addToBudget: g.done ? undefined : (dl, ap) => { setDraft((x) => playerLevers(applyDeltas(x, dl))); if (ap) setPlaces({ ...places, applied: ap, appliedT: t }); } } as Host} />}
         {tab === "record" && <Record g={g} B={B} />}
         {tab === "justice" && <Card title={`Sentencing and penal labour, ${YEARS[t]}`}><JusticePanel R={R} t={t} L={draft} P={P} years={YEARS}
           setCrews={g.done ? undefined : (c) => setDraft((x) => ({ ...x, crews: c }))} setLever={g.done ? undefined : (k, v) => set(k, v)}

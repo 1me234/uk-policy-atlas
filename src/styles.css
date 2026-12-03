@@ -320,3 +320,4 @@ textarea { width: 100%; line-height: 1.55; resize: vertical; }
   .page-actions, .page-actions > * { max-width: 100%; min-width: 0; }
   .page-actions select { max-width: 100%; }
 }
+.leaflet-container .basemap { filter: grayscale(0.85); opacity: 0.8; }
