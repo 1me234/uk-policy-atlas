@@ -58,7 +58,7 @@ export function crisesAt(B: Baseline, R: Result, t: number, ctx: { mog?: MogOp[]
     ] });
   // Prisons full
   const pr = sc("Prison places spare"); if (pr.scen < 0.5) push({ id: "prisons-full", area: "Justice", title: "Prisons are full",
-    text: `Spare places fall to ${(pr.scen * 1000).toFixed(0)} by ${YEARS[y]}. Courts are told to delay sentencing and police cells fill up.`,
+    text: pr.scen < 0 ? `Prisons will be ${Math.round(-pr.scen * 1000).toLocaleString()} places short by ${YEARS[y]}. Courts are told to delay sentencing and police cells fill up.` : `Only ${Math.round(pr.scen * 1000).toLocaleString()} spare places left by ${YEARS[y]}. Courts are told to delay sentencing and police cells fill up.`,
     options: [
       { id: "release", label: "Emergency early release", text: "Release some prisoners earlier (40% of the sentence instead of 50%) for two years.", moves: [{ k: "sentencingPct", v: 5, years: 2 }] },
       { id: "build", label: "Emergency building", text: "£1.5bn a year for three years for rapid-build cells, which open after three years.", moves: [{ k: "prisonCapital", v: 1.5, years: 3 }] },

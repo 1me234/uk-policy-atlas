@@ -212,7 +212,7 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
       for (const b of bills) if (b.handling === "drop" || !b.commons.passes) polNews.push({ t, tone: "bad", area: "Parliament", text: `The ${b.name} ${b.handling === "drop" ? "is dropped" : `is defeated in the Commons, ${b.commons.ayes} to ${b.commons.noes}, with ${b.commons.rebels} Labour MPs voting against`}. Its changes do not happen.` });
         else if (b.lordsDelay && b.handling !== "peers") polNews.push({ t, tone: "info", area: "Parliament", text: `The Lords rejects the ${b.name}. Under the Parliament Acts it becomes law in ${YEAR_OF(t + 1)} without their consent.` });
         else if (b.commons.rebels >= 40) polNews.push({ t, tone: "bad", area: "Parliament", text: `${b.commons.rebels} Labour MPs rebel against the ${b.name}, which passes ${b.commons.ayes} to ${b.commons.noes}.` });
-      const Rf = run(turns, book), dem = LE ? democracyAt(book, t, LE.E, LE.find).score : 100;
+      const Rf = book === laws && JSON.stringify(final) === JSON.stringify(playerLevers(draft)) ? R : run(turns, book), dem = LE ? democracyAt(book, t, LE.E, LE.find).score : 100;
       const pf = pollNow(PD, Rf, base, t, final, dem, np);
       np.polls = [...(pol0.polls ?? []).filter((p) => p.t < t), { t, total: pf.total }];
       if (electionThisYear(pol0, t)) {
