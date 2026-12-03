@@ -1,0 +1,1333 @@
+{
+"source": {
+"name": "2024 general election results by county, Scotland and Wales (House of Commons Library, via Wikipedia)",
+"url": "https://en.wikipedia.org/wiki/2024_United_Kingdom_general_election_in_England"
+},
+"areas": [
+{
+"name": "Avon",
+"nation": "England",
+"seats": 11,
+"votes": 522205,
+"share": {
+"lab": 36.19,
+"con": 21.17,
+"grn": 16.7,
+"ld": 13.74,
+"ref": 10.86,
+"oth": 1.33
+},
+"won": {
+"lab": 8,
+"grn": 1,
+"ld": 2
+}
+},
+{
+"name": "Bedfordshire",
+"nation": "England",
+"seats": 7,
+"votes": 317343,
+"share": {
+"lab": 36.18,
+"con": 27.98,
+"ref": 14.44,
+"ld": 9.25,
+"grn": 5.39,
+"oth": 6.76
+},
+"won": {
+"lab": 5,
+"con": 2
+}
+},
+{
+"name": "Berkshire",
+"nation": "England",
+"seats": 9,
+"votes": 423375,
+"share": {
+"con": 31.36,
+"lab": 25.65,
+"ld": 23.35,
+"ref": 8.56,
+"grn": 6.14,
+"oth": 4.93
+},
+"won": {
+"con": 1,
+"lab": 5,
+"ld": 3
+}
+},
+{
+"name": "Buckinghamshire",
+"nation": "England",
+"seats": 8,
+"votes": 393056,
+"share": {
+"con": 32.18,
+"lab": 27.51,
+"ld": 20.1,
+"ref": 12.64,
+"grn": 5.2,
+"oth": 2.37
+},
+"won": {
+"con": 2,
+"lab": 5,
+"ld": 1
+}
+},
+{
+"name": "Cambridgeshire",
+"nation": "England",
+"seats": 8,
+"votes": 372665,
+"share": {
+"con": 30.64,
+"lab": 25.43,
+"ld": 22.37,
+"ref": 11.05,
+"grn": 6.73,
+"oth": 3.79
+},
+"won": {
+"con": 2,
+"lab": 3,
+"ld": 3
+}
+},
+{
+"name": "Cheshire",
+"nation": "England",
+"seats": 12,
+"votes": 550559,
+"share": {
+"lab": 45.9,
+"con": 24.66,
+"ref": 16.36,
+"ld": 6.32,
+"grn": 5.31,
+"oth": 1.45
+},
+"won": {
+"lab": 10,
+"con": 2
+}
+},
+{
+"name": "Cleveland",
+"nation": "England",
+"seats": 6,
+"votes": 232194,
+"share": {
+"lab": 43.13,
+"con": 30.55,
+"ref": 16.8,
+"grn": 3.65,
+"ld": 3.24,
+"oth": 2.64
+},
+"won": {
+"lab": 5,
+"con": 1
+}
+},
+{
+"name": "Cornwall",
+"nation": "England",
+"seats": 6,
+"votes": 293307,
+"share": {
+"lab": 26.43,
+"con": 26.19,
+"ld": 24.85,
+"ref": 16.56,
+"grn": 4.7,
+"oth": 1.28
+},
+"won": {
+"lab": 4,
+"ld": 2
+}
+},
+{
+"name": "County Durham",
+"nation": "England",
+"seats": 6,
+"votes": 239167,
+"share": {
+"lab": 43.7,
+"ref": 22.65,
+"con": 20.22,
+"ld": 6.5,
+"grn": 5.33,
+"oth": 1.61
+},
+"won": {
+"lab": 6
+}
+},
+{
+"name": "Cumbria",
+"nation": "England",
+"seats": 5,
+"votes": 228925,
+"share": {
+"lab": 35.44,
+"con": 25.74,
+"ld": 18.2,
+"ref": 16.46,
+"grn": 3.41,
+"oth": 0.76
+},
+"won": {
+"lab": 4,
+"ld": 1
+}
+},
+{
+"name": "Derbyshire",
+"nation": "England",
+"seats": 11,
+"votes": 487468,
+"share": {
+"lab": 40.12,
+"con": 27.34,
+"ref": 19.34,
+"grn": 6.23,
+"ld": 5.11,
+"oth": 1.87
+},
+"won": {
+"lab": 11
+}
+},
+{
+"name": "Devon",
+"nation": "England",
+"seats": 12,
+"votes": 575677,
+"share": {
+"con": 28.72,
+"ld": 24.95,
+"lab": 23.5,
+"ref": 14.89,
+"grn": 7.13,
+"oth": 0.81
+},
+"won": {
+"con": 4,
+"ld": 5,
+"lab": 3
+}
+},
+{
+"name": "Dorset",
+"nation": "England",
+"seats": 8,
+"votes": 377357,
+"share": {
+"con": 33.7,
+"ld": 25.3,
+"lab": 21.9,
+"ref": 12.02,
+"grn": 4.88,
+"oth": 2.2
+},
+"won": {
+"con": 2,
+"ld": 2,
+"lab": 4
+}
+},
+{
+"name": "East Sussex",
+"nation": "England",
+"seats": 8,
+"votes": 386600,
+"share": {
+"lab": 27.61,
+"con": 22.78,
+"ld": 19.45,
+"grn": 15.52,
+"ref": 11.39,
+"oth": 3.24
+},
+"won": {
+"lab": 3,
+"con": 2,
+"ld": 2,
+"grn": 1
+}
+},
+{
+"name": "Essex",
+"nation": "England",
+"seats": 18,
+"votes": 821124,
+"share": {
+"con": 32.93,
+"lab": 28.73,
+"ref": 21.92,
+"ld": 9.53,
+"grn": 5.19,
+"oth": 1.71
+},
+"won": {
+"con": 10,
+"lab": 5,
+"ref": 2,
+"ld": 1
+}
+},
+{
+"name": "Gloucestershire",
+"nation": "England",
+"seats": 7,
+"votes": 349624,
+"share": {
+"con": 31.78,
+"ld": 26.63,
+"lab": 22.3,
+"ref": 11.29,
+"grn": 6.74,
+"oth": 1.26
+},
+"won": {
+"con": 1,
+"ld": 3,
+"lab": 3
+}
+},
+{
+"name": "Greater London",
+"nation": "England",
+"seats": 74,
+"votes": 3333165,
+"share": {
+"lab": 42.98,
+"con": 20.55,
+"ld": 11.02,
+"grn": 10.06,
+"ref": 8.68,
+"oth": 6.69
+},
+"won": {
+"lab": 59,
+"con": 9,
+"ld": 6
+}
+},
+{
+"name": "Greater Manchester",
+"nation": "England",
+"seats": 27,
+"votes": 1100743,
+"share": {
+"lab": 42.8,
+"ref": 17.38,
+"con": 15.78,
+"ld": 8.72,
+"grn": 8.1,
+"oth": 7.22
+},
+"won": {
+"lab": 25,
+"ld": 2
+}
+},
+{
+"name": "Hampshire",
+"nation": "England",
+"seats": 18,
+"votes": 844097,
+"share": {
+"con": 32.37,
+"lab": 24.84,
+"ld": 21.07,
+"ref": 15.27,
+"grn": 5.42,
+"oth": 1.04
+},
+"won": {
+"con": 9,
+"lab": 6,
+"ld": 3
+}
+},
+{
+"name": "Herefordshire and Worcestershire",
+"nation": "England",
+"seats": 8,
+"votes": 384204,
+"share": {
+"con": 33.06,
+"lab": 25.18,
+"ref": 17.78,
+"grn": 11.66,
+"ld": 10.8,
+"oth": 1.52
+},
+"won": {
+"con": 5,
+"lab": 2,
+"grn": 1
+}
+},
+{
+"name": "Hertfordshire",
+"nation": "England",
+"seats": 12,
+"votes": 583935,
+"share": {
+"lab": 30.42,
+"con": 30.36,
+"ld": 18.62,
+"ref": 13.87,
+"grn": 5.8,
+"oth": 0.94
+},
+"won": {
+"lab": 7,
+"con": 3,
+"ld": 2
+}
+},
+{
+"name": "Humberside",
+"nation": "England",
+"seats": 10,
+"votes": 380150,
+"share": {
+"lab": 35.62,
+"con": 26.3,
+"ref": 21.76,
+"ld": 5.89,
+"grn": 8.9,
+"oth": 1.53
+},
+"won": {
+"lab": 6,
+"con": 4
+}
+},
+{
+"name": "Kent",
+"nation": "England",
+"seats": 18,
+"votes": 804496,
+"share": {
+"con": 31.31,
+"lab": 30.96,
+"ref": 20.96,
+"grn": 7.99,
+"ld": 7.16,
+"oth": 1.62
+},
+"won": {
+"con": 6,
+"lab": 11,
+"ld": 1
+}
+},
+{
+"name": "Lancashire",
+"nation": "England",
+"seats": 15,
+"votes": 608328,
+"share": {
+"lab": 38.11,
+"con": 24.95,
+"ref": 18.43,
+"ld": 6.3,
+"grn": 5.91,
+"oth": 6.3
+},
+"won": {
+"lab": 13,
+"con": 1,
+"oth": 1
+}
+},
+{
+"name": "Leicestershire and Rutland",
+"nation": "England",
+"seats": 10,
+"votes": 507946,
+"share": {
+"con": 34.2,
+"lab": 27.98,
+"ref": 15.33,
+"ld": 9.71,
+"grn": 6.7,
+"oth": 6.08
+},
+"won": {
+"con": 7,
+"lab": 3
+}
+},
+{
+"name": "Lincolnshire",
+"nation": "England",
+"seats": 8,
+"votes": 364976,
+"share": {
+"con": 35.64,
+"lab": 26.0,
+"ref": 22.59,
+"ld": 6.52,
+"grn": 4.99,
+"oth": 4.25
+},
+"won": {
+"con": 6,
+"lab": 1,
+"ref": 1
+}
+},
+{
+"name": "Merseyside",
+"nation": "England",
+"seats": 16,
+"votes": 562681,
+"share": {
+"lab": 57.66,
+"ref": 14.39,
+"con": 10.82,
+"grn": 9.75,
+"ld": 4.23,
+"oth": 3.14
+},
+"won": {
+"lab": 16
+}
+},
+{
+"name": "Norfolk",
+"nation": "England",
+"seats": 9,
+"votes": 461584,
+"share": {
+"con": 28.7,
+"lab": 28.68,
+"ref": 18.74,
+"ld": 11.04,
+"grn": 10.89,
+"oth": 1.95
+},
+"won": {
+"con": 3,
+"lab": 4,
+"ref": 1,
+"ld": 1
+}
+},
+{
+"name": "Northamptonshire",
+"nation": "England",
+"seats": 7,
+"votes": 336301,
+"share": {
+"lab": 36.34,
+"con": 29.8,
+"ref": 18.29,
+"grn": 6.89,
+"ld": 6.63,
+"oth": 2.05
+},
+"won": {
+"lab": 5,
+"con": 2
+}
+},
+{
+"name": "Northumberland",
+"nation": "England",
+"seats": 4,
+"votes": 186006,
+"share": {
+"lab": 45.24,
+"con": 25.69,
+"ref": 15.05,
+"ld": 5.85,
+"grn": 4.47,
+"oth": 3.71
+},
+"won": {
+"lab": 4
+}
+},
+{
+"name": "North Yorkshire",
+"nation": "England",
+"seats": 9,
+"votes": 443968,
+"share": {
+"lab": 33.38,
+"con": 31.95,
+"ld": 12.04,
+"ref": 15.19,
+"grn": 5.94,
+"oth": 1.49
+},
+"won": {
+"lab": 4,
+"con": 4,
+"ld": 1
+}
+},
+{
+"name": "Nottinghamshire",
+"nation": "England",
+"seats": 11,
+"votes": 486516,
+"share": {
+"lab": 41.52,
+"con": 24.53,
+"ref": 19.39,
+"grn": 6.27,
+"ld": 4.69,
+"oth": 3.6
+},
+"won": {
+"lab": 9,
+"con": 1,
+"ref": 1
+}
+},
+{
+"name": "Oxfordshire",
+"nation": "England",
+"seats": 7,
+"votes": 342210,
+"share": {
+"ld": 34.23,
+"con": 27.07,
+"lab": 20.05,
+"ref": 9.87,
+"grn": 5.75,
+"oth": 3.02
+},
+"won": {
+"ld": 5,
+"lab": 2
+}
+},
+{
+"name": "Shropshire",
+"nation": "England",
+"seats": 5,
+"votes": 243557,
+"share": {
+"lab": 27.49,
+"con": 26.75,
+"ld": 22.69,
+"ref": 18.23,
+"grn": 4.39,
+"oth": 0.46
+},
+"won": {
+"lab": 2,
+"con": 2,
+"ld": 1
+}
+},
+{
+"name": "Somerset",
+"nation": "England",
+"seats": 7,
+"votes": 313266,
+"share": {
+"ld": 36.53,
+"con": 28.22,
+"ref": 16.97,
+"lab": 11.13,
+"grn": 5.77,
+"oth": 1.38
+},
+"won": {
+"ld": 6,
+"con": 1
+}
+},
+{
+"name": "South Yorkshire",
+"nation": "England",
+"seats": 14,
+"votes": 525714,
+"share": {
+"lab": 47.37,
+"con": 16.79,
+"ref": 14.62,
+"grn": 8.18,
+"ld": 7.75,
+"oth": 5.28
+},
+"won": {
+"lab": 14
+}
+},
+{
+"name": "Staffordshire",
+"nation": "England",
+"seats": 12,
+"votes": 507397,
+"share": {
+"lab": 36.1,
+"con": 32.41,
+"ref": 20.81,
+"grn": 4.54,
+"ld": 4.22,
+"oth": 1.92
+},
+"won": {
+"lab": 9,
+"con": 3
+}
+},
+{
+"name": "Suffolk",
+"nation": "England",
+"seats": 8,
+"votes": 383082,
+"share": {
+"con": 30.27,
+"lab": 27.95,
+"ref": 18.07,
+"grn": 13.03,
+"ld": 8.13,
+"oth": 2.55
+},
+"won": {
+"con": 3,
+"lab": 4,
+"grn": 1
+}
+},
+{
+"name": "Surrey",
+"nation": "England",
+"seats": 12,
+"votes": 607084,
+"share": {
+"ld": 35.15,
+"con": 33.42,
+"lab": 13.99,
+"ref": 12.25,
+"grn": 4.4,
+"oth": 0.79
+},
+"won": {
+"ld": 6,
+"con": 6
+}
+},
+{
+"name": "Tyne and Wear",
+"nation": "England",
+"seats": 12,
+"votes": 499100,
+"share": {
+"lab": 47.69,
+"ref": 21.87,
+"con": 13.25,
+"grn": 7.87,
+"ld": 6.68,
+"oth": 2.64
+},
+"won": {
+"lab": 12
+}
+},
+{
+"name": "Warwickshire",
+"nation": "England",
+"seats": 6,
+"votes": 286614,
+"share": {
+"lab": 31.41,
+"con": 30.23,
+"ref": 16.68,
+"ld": 15.22,
+"grn": 5.58,
+"oth": 0.87
+},
+"won": {
+"lab": 4,
+"con": 1,
+"ld": 1
+}
+},
+{
+"name": "West Midlands (county)",
+"nation": "England",
+"seats": 25,
+"votes": 1000454,
+"share": {
+"lab": 38.74,
+"con": 22.6,
+"ref": 17.31,
+"grn": 6.46,
+"ld": 5.27,
+"oth": 9.62
+},
+"won": {
+"lab": 21,
+"con": 4
+}
+},
+{
+"name": "West Sussex",
+"nation": "England",
+"seats": 8,
+"votes": 409058,
+"share": {
+"con": 30.81,
+"lab": 25.02,
+"ld": 22.33,
+"ref": 14.85,
+"grn": 5.58,
+"oth": 1.41
+},
+"won": {
+"con": 2,
+"lab": 3,
+"ld": 3
+}
+},
+{
+"name": "West Yorkshire",
+"nation": "England",
+"seats": 21,
+"votes": 890298,
+"share": {
+"lab": 42.14,
+"con": 19.81,
+"ref": 16.25,
+"grn": 9.26,
+"ld": 4.68,
+"oth": 7.86
+},
+"won": {
+"lab": 20,
+"con": 1
+}
+},
+{
+"name": "Wiltshire",
+"nation": "England",
+"seats": 8,
+"votes": 385530,
+"share": {
+"con": 32.55,
+"ld": 25.08,
+"lab": 23.31,
+"ref": 13.68,
+"grn": 4.37,
+"oth": 1.0
+},
+"won": {
+"con": 3,
+"ld": 3,
+"lab": 2
+}
+},
+{
+"name": "Scotland",
+"nation": "Scotland",
+"seats": 57,
+"votes": 2413985,
+"share": {
+"lab": 35.32,
+"snp": 30.02,
+"con": 12.73,
+"ld": 9.7,
+"ref": 6.96,
+"grn": 3.84,
+"oth": 1.42
+},
+"won": {
+"lab": 37,
+"snp": 9,
+"con": 5,
+"ld": 6
+}
+},
+{
+"name": "Wales",
+"nation": "Wales",
+"seats": 32,
+"votes": 1310634,
+"share": {
+"lab": 37.21,
+"con": 18.31,
+"ref": 17.02,
+"pc": 14.86,
+"ld": 6.55,
+"grn": 4.7,
+"oth": 1.34
+},
+"won": {
+"lab": 27,
+"pc": 4,
+"ld": 1
+}
+}
+],
+"parties": [
+{
+"id": "lab",
+"name": "Labour",
+"leader": "Andy Burnham",
+"colour": "#d50000",
+"pos": [
+3.8,
+4.6,
+6.5
+]
+},
+{
+"id": "con",
+"name": "Conservative",
+"leader": "Kemi Badenoch",
+"colour": "#0087dc",
+"pos": [
+7.2,
+7.0,
+2.5
+]
+},
+{
+"id": "ref",
+"name": "Reform UK",
+"leader": "Nigel Farage",
+"colour": "#12b6cf",
+"pos": [
+6.5,
+8.8,
+0.5
+]
+},
+{
+"id": "ld",
+"name": "Liberal Democrats",
+"leader": "Ed Davey",
+"colour": "#faa61a",
+"pos": [
+4.6,
+2.6,
+9.0
+]
+},
+{
+"id": "grn",
+"name": "Green",
+"leader": "Zack Polanski",
+"colour": "#528d6b",
+"pos": [
+1.3,
+1.5,
+9.0
+]
+},
+{
+"id": "rb",
+"name": "Restore Britain",
+"leader": "Rupert Lowe",
+"colour": "#1b2a4a",
+"pos": [
+7.5,
+9.8,
+0.0
+]
+},
+{
+"id": "snp",
+"name": "SNP",
+"leader": "John Swinney",
+"colour": "#e8c400",
+"pos": [
+3.2,
+3.0,
+9.0
+]
+},
+{
+"id": "pc",
+"name": "Plaid Cymru",
+"leader": "Rhun ap Iorwerth",
+"colour": "#3f8428",
+"pos": [
+3.0,
+3.0,
+8.5
+]
+},
+{
+"id": "oth",
+"name": "Others",
+"leader": "",
+"colour": "#9e9e9e",
+"pos": [
+5.0,
+5.0,
+5.0
+]
+}
+],
+"axes": [
+"Economy: 0 = state-led and redistributive, 10 = low-tax free market",
+"Society: 0 = liberal, 10 = authoritarian and restrictive on migration and crime",
+"Europe: 0 = against the EU, 10 = for rejoining"
+],
+"axesNote": "Party positions are the atlas's estimates on 0 to 10 scales, in the manner of the Chapel Hill Expert Survey; they are assumptions, not measurements.",
+"poll": {
+"pollster": "YouGov for The Times and Sky News",
+"fieldwork": "29-30 November 2026",
+"n": 2255,
+"url": "https://yougov.com/en-gb/articles/56097-voting-intention-29-30-november-2026-lab-25-con-22-ref-22-ld-12-grn-10",
+"pdf": "https://ygo-assets-websites-editorial-emea.yougov.net/documents/VotingIntention_Results_261130_w.pdf",
+"order": [
+"con",
+"lab",
+"ld",
+"ref",
+"grn",
+"rb",
+"snp",
+"pc",
+"oth"
+],
+"total": [
+23,
+25,
+11,
+22,
+10,
+3,
+3,
+1,
+2
+],
+"views": {
+"Age": [
+[
+"18 to 24",
+237,
+[
+8,
+27,
+20,
+5,
+30,
+2,
+3,
+3,
+1
+]
+],
+[
+"25 to 49",
+929,
+[
+16,
+32,
+11,
+17,
+13,
+4,
+2,
+2,
+2
+]
+],
+[
+"50 to 64",
+557,
+[
+22,
+27,
+12,
+22,
+8,
+3,
+3,
+1,
+3
+]
+],
+[
+"65 and over",
+532,
+[
+32,
+18,
+9,
+30,
+4,
+3,
+3,
+0,
+2
+]
+]
+],
+"Social class (NS-SEC)": [
+[
+"Higher managerial and professional",
+764,
+[
+25,
+30,
+13,
+15,
+10,
+2,
+2,
+1,
+1
+]
+],
+[
+"Intermediate",
+505,
+[
+23,
+23,
+10,
+28,
+9,
+2,
+1,
+1,
+2
+]
+],
+[
+"Routine and manual",
+674,
+[
+22,
+22,
+9,
+28,
+6,
+5,
+5,
+1,
+2
+]
+]
+],
+"Nation and region": [
+[
+"North of England",
+534,
+[
+18,
+35,
+8,
+25,
+9,
+3,
+0,
+0,
+2
+]
+],
+[
+"Midlands",
+370,
+[
+25,
+23,
+8,
+28,
+10,
+3,
+0,
+0,
+3
+]
+],
+[
+"London",
+273,
+[
+22,
+37,
+11,
+10,
+17,
+1,
+0,
+0,
+1
+]
+],
+[
+"Rest of the South",
+773,
+[
+28,
+19,
+17,
+22,
+9,
+4,
+0,
+0,
+1
+]
+],
+[
+"Wales",
+108,
+[
+20,
+21,
+2,
+23,
+5,
+4,
+0,
+22,
+2
+]
+],
+[
+"Scotland",
+196,
+[
+10,
+18,
+8,
+21,
+8,
+3,
+29,
+0,
+4
+]
+]
+],
+"2016 referendum": [
+[
+"Remain",
+767,
+[
+18,
+40,
+16,
+4,
+14,
+1,
+3,
+1,
+3
+]
+],
+[
+"Leave",
+812,
+[
+32,
+10,
+5,
+42,
+2,
+5,
+2,
+0,
+1
+]
+]
+],
+"Sex": [
+[
+"Men",
+1089,
+[
+21,
+27,
+10,
+26,
+7,
+3,
+3,
+1,
+2
+]
+],
+[
+"Women",
+1166,
+[
+24,
+24,
+13,
+19,
+12,
+3,
+2,
+1,
+2
+]
+]
+]
+},
+"note": "Headline figures exclude don't knows. YouGov's crosstab bases are small for 18 to 24s (170 interviews) and for Wales (118), so those columns carry several points of sampling error."
+},
+"commons": {
+"asOf": "23 November 2026",
+"source": "UK Parliament Members API, via britpolls.co.uk/parliament",
+"url": "https://members.parliament.uk/parties/commons",
+"seats": {
+"lab": 404,
+"con": 118,
+"ld": 71,
+"ref": 8,
+"snp": 8,
+"grn": 5,
+"pc": 4,
+"rb": 1,
+"oth": 14,
+"ni": 16,
+"speaker": 1
+},
+"sfAbstain": 7,
+"note": "Others are 12 independents and Your Party's 2 MPs (Jeremy Corbyn and Zarah Sultana). Northern Ireland here is Sinn F\u00e9in 7 (who do not take their seats), the DUP 4 and 5 others. Since 2024 four Conservative MPs have defected to Reform; Reform gained Runcorn and Helsby (May 2025), the Greens Gorton and Denton (February 2026) and the Conservatives Aberdeen South (June 2026); Andy Burnham won Makerfield (June 2026) and became Prime Minister on 20 July 2026."
+},
+"lords": {
+"asOf": "2026, approximate",
+"url": "https://members.parliament.uk/parties/lords",
+"members": {
+"con": 265,
+"lab": 225,
+"ld": 75,
+"cross": 185,
+"bishops": 25,
+"oth": 50
+},
+"note": "Approximate party strengths in the House of Lords. No party has a majority; crossbenchers and bishops hold the balance. The Lords cannot block money bills (Parliament Act 1911) and can delay other bills by about a year (Parliament Act 1949), except a bill to extend Parliament's life, which it can veto."
+},
+"elections": {
+"next": "No later than 15 August 2029",
+"nextYear": "2029-30",
+"url": "https://en.wikipedia.org/wiki/Next_United_Kingdom_general_election",
+"note": "Parliament first met on 9 July 2024 and dissolves automatically five years later (Dissolution and Calling of Parliament Act 2022); polling day is 25 working days after. The Prime Minister can ask for an earlier dissolution at any time."
+},
+"ge2024gb": {
+"lab": 411,
+"con": 121,
+"ld": 72,
+"snp": 9,
+"ref": 5,
+"grn": 4,
+"pc": 4,
+"oth": 6
+}
+}

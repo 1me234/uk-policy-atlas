@@ -26,6 +26,9 @@ import { FinanceUI } from "../econ/FinanceUI";
 import { AidPicker, describeStatecraft, OwnershipPicker, StatecraftPanel } from "../world/StatecraftUI";
 import { GEO_OPTS } from "../sim/world";
 import { PlanTab } from "../plan/PlanUI";
+import { PoliticsCard, usePolData } from "../politics/PoliticsUI";
+import { applyBills, electionsPostponed, electionsRigged, electionThisYear, holdElection, pollNow, PolState, UNITY0, yearBills, YEAR_OF } from "../politics/game";
+import { GOV } from "../politics/model";
 
 // ---------- Saved games ----------
 const MAX_SAVES = 30;
@@ -178,6 +181,13 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
     save({ ...g, responses: rs, mog: mg });
   };
   const now = useMemo(() => assess(B, R, t), [R, t]);
+  // Politics: the polls this budget would bring, and how Parliament votes on this year's bills
+  const PD = usePolData();
+  const pol = g.pol;
+  const demNow = LE ? democracyAt(laws, t, LE.E, LE.find).score : 100;
+  const polls = useMemo(() => PD ? pollNow(PD, R, base, t, playerLevers(draft), demNow, pol) : null, [PD, R, draft, demNow, pol]);
+  const bills = useMemo(() => PD && polls && !g.done ? yearBills({ D: PD, prev: playerLevers(prev), draft: playerLevers(draft), lawsNow: laws.filter((c) => c.t === t), book: laws, t, pol, le: LE, govShare: polls.total[PD.poll.order.indexOf(GOV)], dem: demNow }) : [], [PD, polls, draft, laws, pol, LE]);
+  const setPol = (p: Partial<PolState>) => save({ ...g, pol: { ...(g.pol ?? {}), ...p } });
   const lawsNow = laws.filter((c) => c.t === t);
   const bnd = useMemo(() => boundsAt(laws, t, LE?.E, LE?.find), [laws, t, LE]);
   const myActs = useMemo(() => [...new Set([...(LE?.E.acts.filter((a) => a.new).map((a) => a.title) ?? []), ...laws.filter((c) => c.action === "enact").map((c) => c.act)])], [laws, LE]);
@@ -195,21 +205,48 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
     apply={g.done ? undefined : (k, v) => set(k, (draft[k] as number) + v)} />;
 
   const enact = () => {
-    const turns = [...turnsBefore, { t, levers: levers(draft), note: changes.length ? undefined : "No change" }];
-    const x: Game = { ...g, turns, draft: undefined };
+    // Parliament first: failed bills fall away, Lords delays carry into next year's draft
+    const pol0: PolState = g.pol ?? {};
+    const ap = PD ? applyBills(bills, playerLevers(prev), playerLevers(draft), laws, t, pol0) : null;
+    const final = ap ? ap.levers : playerLevers(draft), book = ap ? ap.laws : laws;
+    const turns = [...turnsBefore, { t, levers: levers(final), note: changes.length ? undefined : "No change" }];
+    const x: Game = { ...g, turns, laws: book, draft: ap && Object.keys(ap.carry).length ? { ...final, ...ap.carry } as Levers : undefined, polAt: { ...(g.polAt ?? {}), [t]: pol0 } };
+    const polNews: News[] = [];
+    if (PD && ap) {
+      const np: PolState = { ...pol0, unity: ap.unity, peers: ap.peers, hits: [...(pol0.hits ?? []), ...ap.hits], log: [...(pol0.log ?? []), ...ap.log], handling: undefined };
+      for (const b of bills) if (b.handling === "drop" || !b.commons.passes) polNews.push({ t, tone: "bad", area: "Parliament", text: `The ${b.name} ${b.handling === "drop" ? "is dropped" : `is defeated in the Commons, ${b.commons.ayes} to ${b.commons.noes}, with ${b.commons.rebels} Labour MPs voting against`}. Its changes do not happen.` });
+        else if (b.lordsDelay && b.handling !== "peers") polNews.push({ t, tone: "info", area: "Parliament", text: `The Lords rejects the ${b.name}. Under the Parliament Acts it becomes law in ${YEAR_OF(t + 1)} without their consent.` });
+        else if (b.commons.rebels >= 40) polNews.push({ t, tone: "bad", area: "Parliament", text: `${b.commons.rebels} Labour MPs rebel against the ${b.name}, which passes ${b.commons.ayes} to ${b.commons.noes}.` });
+      const Rf = book === laws && JSON.stringify(final) === JSON.stringify(playerLevers(draft)) ? R : run(turns, book), dem = LE ? democracyAt(book, t, LE.E, LE.find).score : 100;
+      const pf = pollNow(PD, Rf, base, t, final, dem, np);
+      np.polls = [...(pol0.polls ?? []).filter((p) => p.t < t), { t, total: pf.total }];
+      if (electionThisYear(pol0, t)) {
+        if (electionsPostponed(book, t, LE)) { np.elections = [...(pol0.elections ?? []), { t, shares: pf.total, seats: np.seats ?? PD.commons.seats, outcome: "postponed", winner: GOV }]; np.last = t; polNews.push({ t, tone: "bad", area: "Elections", text: "The general election due this year does not take place: the Elections (Postponement) Act keeps this Parliament sitting." }); }
+        else {
+          const e = holdElection(PD, pf, t, g.seed, electionsRigged(book, t, LE), pol0.callAt === t);
+          np.elections = [...(pol0.elections ?? []), e]; np.seats = e.seats; np.last = t; np.unity = e.outcome === "majority" ? 78 : e.outcome === "hung" ? 60 : 50;
+          if (e.outcome !== "lost") np.hits = [...(np.hits ?? []), { t: t + 1, pts: 2.5, why: "Honeymoon after winning the election", years: 1 }];
+          else np.lost = { t };
+          polNews.push({ t, tone: e.outcome === "majority" ? "good" : "bad", area: "Elections", text: e.outcome === "majority" ? `Labour wins the ${YEAR_OF(t)} general election with ${e.seats.lab} seats.` : e.outcome === "hung" ? `The ${YEAR_OF(t)} general election produces a hung parliament: Labour ${e.seats.lab} seats, short of a majority.` : `Labour loses the ${YEAR_OF(t)} general election: ${PD.parties.find((p) => p.id === e.winner)?.name} wins ${e.seats[e.winner]} seats to Labour's ${e.seats.lab}.` });
+        }
+        np.callAt = undefined;
+      }
+      x.pol = np;
+    }
+    x.news = [...g.news.filter((n) => n.t <= t), ...polNews];
     if (t >= YEARS.length - 1) { save({ ...x, done: true }); return; }
-    if (g.world) { const Rn = run(turns, laws); const dem = LE ? { ...democracyAt(laws, t + 1, LE.E, LE.find), prevBand: democracyAt(laws.filter((c) => c.t < t), t, LE.E, LE.find).band } : undefined; const w = rollWorld(x, t + 1, Rn, B, dem); x.shocks = { ...g.shocks, [t + 1]: w.shocks }; x.news = [...g.news.filter((n) => n.t <= t), ...w.news]; }
+    if (g.world) { const Rn = run(turns, laws); const dem = LE ? { ...democracyAt(laws, t + 1, LE.E, LE.find), prevBand: democracyAt(laws.filter((c) => c.t < t), t, LE.E, LE.find).band } : undefined; const w = rollWorld(x, t + 1, Rn, B, dem); x.shocks = { ...g.shocks, [t + 1]: w.shocks }; x.news = [...x.news, ...w.news]; }
     save({ ...x, t: t + 1 });
   };
   const undo = () => {
     const last = [...g.turns].sort((a, b) => b.t - a.t)[0]; if (!last) return;
     const keep = Object.fromEntries(Object.entries(g.shocks).filter(([k]) => +k <= last.t));
-    save({ ...g, done: false, t: last.t, turns: g.turns.filter((x) => x !== last), draft: last.levers, laws: laws.filter((c) => c.t <= last.t), mog: mog.filter((o) => o.t <= last.t), responses: responses.filter((r) => r.t <= last.t), shocks: keep, news: g.news.filter((n) => n.t <= last.t) });
+    save({ ...g, done: false, t: last.t, turns: g.turns.filter((x) => x !== last), draft: last.levers, laws: laws.filter((c) => c.t <= last.t), mog: mog.filter((o) => o.t <= last.t), responses: responses.filter((r) => r.t <= last.t), shocks: keep, news: g.news.filter((n) => n.t < last.t || (n.t === last.t && n.area !== "Parliament" && n.area !== "Elections")), ...(g.polAt?.[last.t] ? { pol: g.polAt[last.t] } : {}) });
   };
 
   let group = "";
   const nChanged = (grp: string) => LEVERS.filter((l) => l.group === grp && draft[l.k] !== prev[l.k]).length;
-  const events = [...R.events.filter((e) => !(g.world && e.text.startsWith("Gilt yields jump"))).map((e) => ({ ...e, world: false })), ...g.news.map((n) => ({ ...n, area: "World", world: true }))].sort((a, b) => a.t - b.t);
+  const events = [...R.events.filter((e) => !(g.world && e.text.startsWith("Gilt yields jump"))).map((e) => ({ ...e, world: false })), ...g.news.map((n) => ({ ...n, area: n.area ?? "World", world: !n.area }))].sort((a, b) => a.t - b.t);
   const pastEv = events.filter((e) => e.t < t || (g.done && e.t <= t)), thisEv = g.done ? [] : events.filter((e) => e.t === t), futureEv = g.done ? [] : events.filter((e) => e.t > t);
 
   return <Page title={g.name} lede={g.done ? <>Your ten years are over. Here is the country you leave behind, against the path it was on when you took office.</> : <>Year {t + 1} of {YEARS.length}: set the budget and programme for <b>{YEARS[t]}</b>, then enact it. Everything you changed before stays in force until you change it again.</>}
@@ -251,6 +288,10 @@ function Play({ g, B, P, base, fd, save, patch, quit }: { g: Game; B: Baseline; 
 
       <div className="sim-out">
         <Dashboard R={R} Rstay={Rstay} B={B} t={t} done={g.done} />
+        {PD && polls && <Card title={`Parliament and the public, ${YEARS[t]}`} sub="Polls by group, this year's votes in the Commons and the Lords, and general elections. A bill that loses its vote is left out when you enact." style={{ marginTop: 14 }}>
+          <PoliticsCard D={PD} polls={polls} bills={bills} pol={pol} t={t} done={g.done} electionNow={electionThisYear(pol, t)} postponed={electionsPostponed(laws, t, LE)}
+            setHandling={(id, h) => setPol({ handling: { ...(pol?.handling ?? {}), [id]: h } })} callElection={(on) => setPol({ callAt: on ? t : undefined })}
+            decideLoss={(c) => c === "concede" ? save({ ...g, done: true, pol: { ...(pol ?? {}), lost: { ...pol!.lost!, choice: c } } }) : setPol({ lost: { ...pol!.lost!, choice: c } })} /></Card>}
         {crises.length > 0 && <Card title={`Decisions for ${YEARS[t]} (${crises.length})`} sub="Problems your government faces now or next year if nothing changes. Each response feeds into the model; pick one, or hold your course. Click again to undo a choice." style={{ marginTop: 14 }}>
           <CrisisCards crises={crises} chosen={chosen} choose={choose} /></Card>}
         {!g.done && changes.length > 0 && <Card title={`Your budget for ${YEARS[t]}`} sub="What changes, and what it does by the end of the term against carrying on with last year's policy." style={{ marginTop: 14 }}>

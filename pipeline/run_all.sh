@@ -11,5 +11,6 @@ for s in spending orgs civil_service projects pipeline boundaries lookup council
 done
 cp pipeline/curated/*.json public/data/
 python3 pipeline/build_spend_items.py
+python3 pipeline/build_politics.py
 python3 pipeline/build_hub.py
 echo "Done."

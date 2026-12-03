@@ -10,8 +10,9 @@ import type { LawChange } from "../law/statute";
 import { FnData, MogOp, mogTurns } from "./mog";
 import { Response, responseTurns } from "./crises";
 import type { Mission } from "../plan/missions";
+import type { PolState } from "../politics/game";
 
-export type News = { t: number; tone: Event["tone"]; text: string };
+export type News = { t: number; tone: Event["tone"]; text: string; area?: string };
 export type Game = {
   id: string; name: string; created: string; updated: string;
   t: number; // the year being decided (index into YEARS)
@@ -28,6 +29,8 @@ export type Game = {
   draftAt?: string; // when the draft was last autosaved
   echrV?: number; // set once the game uses the left-the-ECHR assumption
   missions?: Mission[]; // the targets this government set itself (src/plan/missions.ts)
+  pol?: PolState; // Parliament, polls and elections (src/politics/game.ts)
+  polAt?: Record<number, PolState>; // the politics as it stood before each year was enacted, for undo
 };
 export type SavePoint = { id: string; label: string; at: string; state: Omit<Game, "saves"> };
 
