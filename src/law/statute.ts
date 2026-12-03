@@ -10,6 +10,7 @@ import { LEVERS, LeverDef, Levers, NumKey, YEARS, ZERO } from "../sim/engine";
 import { simulateSchedule, Turn } from "../sim/campaign";
 import type { Baseline, Result } from "../sim/engine";
 import type { ParamValues } from "../sim/params";
+import { HIDDEN_JUSTICE, JusticeKey } from "../sim/justice";
 
 export type Action = "repeal" | "amend" | "restore" | "enact";
 export type LeverMove = { k: NumKey; v: number; years?: number; basis?: string };
@@ -26,7 +27,7 @@ export type LawEffects = { note: string; generic: Record<Action, Knock[]>; acts:
 export const DIM_LABEL: Record<Dim, string> = { legal: "Legal", fiscal: "Fiscal", diplomatic: "Diplomatic", social: "Social" };
 export const ACTION_LABEL: Record<Action, string> = { repeal: "Repeal", amend: "Amend", restore: "Restore", enact: "Enact" };
 
-const isLever = (k: string) => LEVERS.some((l) => l.k === k);
+const isLever = (k: string) => LEVERS.some((l) => l.k === k) || HIDDEN_JUSTICE.includes(k as JusticeKey); // hidden levers are moved only by laws
 // The one thing no law in the atlas can do. Checked on the text of new Acts and amendments the player writes.
 const TARGET = /(citizen|nationalit|residen(ce|cy)|right to reside|deport|expel|expul|repatriat|remigrat|denaturali|leave to remain|settled status)/i;
 const BY_GROUP = /(ethnic|\brace\b|racial|skin colou?r|national origin|ancestr|descent|religio|muslim|jew|hindu|sikh|black|white|asian|african)/i;

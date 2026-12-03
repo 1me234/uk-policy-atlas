@@ -6,6 +6,7 @@ import { Card, Loading, Page, Seg } from "../ui";
 import { Levers, LEVERS, NumKey, Result, YEARS, ZERO } from "../sim/engine";
 import { simulateSchedule, Turn } from "../sim/campaign";
 import { FundingPanel, fundingOptions, ImpactBreakdown, useSimCore } from "../law/Impact";
+import { CrewsHere } from "../justice/JusticeUI";
 import { currentBudget, Game, GAMES_KEY, readGames as readAll, updateGame as saveGame } from "../sim/game";
 import { applyDeltas, Area, BENEFITS, Change, ChangeKind, changeAt, KINDS, Level, leverDeltas, Metric, METRICS, NATION, Q, SERVICES, shareOut, UK, World, buildWorld } from "../places/model";
 
@@ -43,6 +44,8 @@ export type Host = {
   setPlan: (p: Change[]) => void;
   /** Add lever moves to the budget; `applied` is the plan's total now in the budget, when the plan is being sent. */
   addToBudget?: (d: Partial<Record<NumKey, number>>, applied?: Partial<Record<NumKey, number>>) => void;
+  /** Send penal labour crews to regions (the `crews` lever), when the host's budget can take it. */
+  setCrews?: (c: Record<string, number> | undefined) => void;
   link?: string; // where the budget is enacted, when that is another page
 };
 
@@ -59,6 +62,7 @@ export default function Places() {
     plan: g.places?.plan ?? [], applied: g.places?.applied ?? {},
     setPlan: (p) => updateGame((x) => ({ ...x, places: { applied: {}, ...x.places, plan: p } })),
     addToBudget: (dl, ap) => updateGame((x) => ({ ...x, draft: applyDeltas(currentBudget(x), dl), draftAt: new Date().toISOString(), ...(ap ? { places: { plan: x.places?.plan ?? [], applied: ap, appliedT: x.t } } : {}) })),
+    setCrews: (c) => updateGame((x) => ({ ...x, draft: { ...currentBudget(x), crews: c }, draftAt: new Date().toISOString() })),
     link: `#/sandbox?g=${g.id}`,
   } : { kind: "free", name: "", t: 1, budget: { ...ZERO }, before: [], shocks: {}, plan: free, applied: {}, setPlan: (p) => { setFree(p); try { localStorage.setItem(LS_FREE, JSON.stringify(p)); } catch {} } };
   return <Page title="UK map" lede="Every part of the UK by nation, region and local authority: what the state spends there, how its councils are coping, who lives there, benefits, schools and contracts. Zoom in or click an area to go down a level. Then change things for that area, see what it does nationally and how to pay for it, and put it into a sandbox game. The same map is a tab inside every sandbox game and in the policy simulator.">
@@ -194,7 +198,8 @@ export function PlaceMap({ host, top }: { host: Host; top?: React.ReactNode }) {
         <div style={{ position: "relative" }}>{placing && <div className="flag gap places-placing">Click the map where the project goes. <button className="seg" onClick={() => setPlacing(null)}>Cancel</button></div>}<div ref={el} className="map" />
           <div className="legend"><span>Showing {unitName[level]}{mode === "auto" ? ` (zoom ${level === "nation" ? "in for regions" : level === "region" ? "in for local authorities, out for nations" : "out for regions"})` : ""}. {metric.diverging ? "Teal is more money, red is less; darker is bigger." : "Shaded by fifths: light is lowest, dark is highest."} Grey means no data.</span>{plan.some((c) => c.lat != null) && <span><i style={{ background: "#f2b705" }} />Your projects</span>}{showContracts && <span><i style={{ background: "#7a3e9d" }} />Contracts, sized by value</span>}</div>
         </div>
-        <AreaPanel W={W} a={area} crumbs={crumbs} pick={(x) => setSel(x.code === UK ? null : { level: x.level, code: x.code })} share={share} plan={plan} setPlan={setPlan} t={t} startPlacing={(f) => setPlacing(() => f)} />
+        <AreaPanel W={W} a={area} crumbs={crumbs} pick={(x) => setSel(x.code === UK ? null : { level: x.level, code: x.code })} share={share} plan={plan} setPlan={setPlan} t={t} startPlacing={(f) => setPlacing(() => f)}
+          crews={host.setCrews ? { L: host.budget, send: host.setCrews } : undefined} />
       </div>
     </Card>
     {core && <PlanCard W={W} B={core.B} P={core.P} host={host} pick={(c) => setSel({ level: c.level, code: c.area })} />}
@@ -205,7 +210,7 @@ export function PlaceMap({ host, top }: { host: Host; top?: React.ReactNode }) {
 const fmtV = (v: number, u: string) => u === "%" ? fmt.pct(v) : u === "£/head" || u === "£/child" ? `${v < 0 ? "−" : ""}£${fmt.n(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)}` : u === "score" ? fmt.n(v, 1) : `${fmt.n(v, Math.abs(v) < 100 && u !== "people" && u !== "contracts" ? 1 : 0)}${u === "people" || u === "contracts" ? "" : ` ${u}`}`;
 
 // ---------- The side panel: everything about one area, and changing it ----------
-function AreaPanel({ W, a, crumbs, pick, share, plan, setPlan, t, startPlacing }: { W: World; a: Area; crumbs: Area[]; pick: (a: Area) => void; share: ReturnType<typeof shareOut> | null; plan: Change[]; setPlan: (p: Change[]) => void; t: number; startPlacing: (f: (ll: L.LatLng) => void) => void }) {
+function AreaPanel({ W, a, crumbs, pick, share, plan, setPlan, t, startPlacing, crews }: { W: World; a: Area; crumbs: Area[]; pick: (a: Area) => void; share: ReturnType<typeof shareOut> | null; plan: Change[]; setPlan: (p: Change[]) => void; t: number; startPlacing: (f: (ll: L.LatLng) => void) => void; crews?: { L: Levers; send: (c: Record<string, number> | undefined) => void } }) {
   const q = a.q, uk = W.uk.q, pop = q.pop ?? 0;
   const per = (k: string, m = 1) => (q[k] != null && pop ? (q[k] * m) / pop : null);
   const lastY = W.cra.years.at(-1)!;
@@ -271,6 +276,10 @@ function AreaPanel({ W, a, crumbs, pick, share, plan, setPlan, t, startPlacing }
 
     {topContracts.length > 0 && <Sec title={`Large contracts placed from here (${fmt.n(q.k_n)})`} note="By the buyer's postcode, past year.">
       {topContracts.map((p, i) => <div key={i} style={{ fontSize: 12, marginBottom: 5 }}><b>{fmt.gbp(p.a.value)}</b> {p.a.title}<div className="muted">{p.a.buyer} → {(p.a.suppliers ?? []).join(", ")}</div></div>)}
+    </Sec>}
+
+    {a.code !== UK && a.code !== NATION.E.code && <Sec title={`Penal labour crews${a.level === "lad" ? ` (${W.regions[a.region]?.name ?? "region"})` : ""}`} note="Where the sandbox sends outdoor prison labour crews, if your game uses them. Shown by region.">
+      <CrewsHere region={a.level === "lad" ? a.region : a.code} L={crews?.L} send={crews?.send} />
     </Sec>}
 
     <Sec title={`Change things in ${a.name}`}>

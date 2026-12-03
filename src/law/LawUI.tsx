@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { HIDDEN_LABEL } from "../sim/justice";
 import { LEVERS, NumKey, YEARS } from "../sim/engine";
 import { ACTION_LABEL, Action, ActEffects, cleanTitle, democracyAt, DIM_LABEL, Dim, effectOf, FORBIDDEN_NOTE, forbiddenText, inForceAt, isRepealedInLaw, Knock, LawChange, LawEffects, LeverMove, Power, powerLabel, statusAt, withChange } from "./statute";
 
